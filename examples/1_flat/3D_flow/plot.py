@@ -1,0 +1,25 @@
+from prepost import PeResults
+import numpy as np
+import matplotlib.pyplot as plt
+
+import h5py 
+# Inputs
+# ------------------------------------------------------------------------------
+pe = PeResults()
+pe.read_carto("./3Dflow_0035.h5")
+
+plt.figure()
+plt.subplot(211)
+pe.plotSide(freq=100)
+plt.xlim(0,2000)
+plt.clim(-10,10)
+
+plt.subplot(212)
+pe.read_receiver("./3Dflow_0035.h5")
+pe.plotLine(freq=100,z=2)
+plt.xlim(0,2000)
+
+pe.plotFlowSide("./flow_0035.h5")
+
+plt.show()
+
