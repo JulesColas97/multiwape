@@ -1,0 +1,10 @@
+Dsossier 11_DS_new : calculs des espaces de detection pour article 3
+Calculs réalisés en post-doc (octobre-decembre 2023)
+
+Code principal func_ED_V17.m (basé sur le précédent func_ED_V16.m)
+
+launch.sh 	sert à lancer un calcul particulier avec matlab, en precisant les parametres
+distribute.sh 	réalise une boucle pour reecrire le fichier launch aec differents parametres
+		et ainsi disribuer une serie de calculs
+jobeff.sh	sert à recuperer la demende memoire de differents calculs a partir de leur reference
+		sur le serveur Newton (numero slurm)
