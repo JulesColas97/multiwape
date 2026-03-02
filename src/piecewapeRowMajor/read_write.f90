@@ -1,0 +1,963 @@
+module  read_write
+
+implicit none
+
+public :: read_param
+public :: write_side
+public :: write_side2
+public :: write_planes
+public :: write_receiver
+public :: write_2Dflow
+public :: read_generic_h5flow3D
+
+contains
+! !! convert float to string
+! character(len=20) function float_to_str(k)
+!     real, intent(in) :: k
+!     write (str, '(F4.1)') k
+!     str = adjustl(str)
+! end function float_to_str
+
+! !! convert integer to string
+! character(len=20) function int_to_str(k)
+!     integer, intent(in) :: k
+!     write (str, '(I5.4)') k
+!     str = adjustl(str)
+! end function int_to_str
+!! @brief Read the inpu parameter file for the simulation by uysing namelist
+!!
+!! @details this function read the input2.dat files that contaions the parameter for the simulation
+!! the input file must be in the same folder that the executable, all vaiables are define like
+!! in fortran code (you can use ! to comment line and x=12.5 to define variables )
+!!
+!!
+!! @param [inout]     case_name: the name of the simulation
+!! @param [inout]     var0: the medium general parameters
+!! @param [inout]     simu: the global 3D parameters for the case
+!! @param [inout]     src: position of the source
+!! @param [inout]     imp: parameters for the ground impedance model
+!! @param [inout]     output: parameters for the solution output
+!! @param [inout]     pml: Perfectly matched layer boundary condition parameters
+!! @param [inout]     flow: mean 3D (or 2D) flow parameters
+subroutine read_param(var0,simu,src,imp,output,pml,flow3D, terrain2D)
+    use types
+
+    implicit none
+    ! input variables
+    !--------------------------------------------------------------------
+
+    type(variables_0), intent(inout)                        :: var0
+    type(simulation), intent(inout)                         :: simu
+    type(source),intent(inout)                              :: src
+    type(impedance),intent(inout)                           :: imp
+    type(output_parameters), intent(inout)                  :: output
+    type(perfectly_matched_layer),intent(inout)             :: pml
+    type(meanflow3D),intent(inout)                          :: flow3D
+    type(terrain_elevation),intent(inout)                   :: terrain2D
+
+    !local variables
+    !--------------------------------------------------------------------
+    real                                                    :: ratio
+    real                                                    :: pi = 3.1415
+    complex                                                 :: eye = (0,1)
+    integer                                                 :: ii
+
+    !temporary simu
+    character(len=40)                   :: case_name
+    integer                             :: nb_theta=1000
+    integer                             :: nb_freq=1000
+    real,allocatable,dimension(:)        :: theta
+    real, allocatable,dimension(:)      :: frequencies
+    logical                             :: multi_domain
+    real                                :: domain_step 
+
+    real                                :: Lx1,Lx2,Ly1,Ly2,Lz
+    real                                :: dx, cfl
+
+    integer                             :: pe_model
+    logical                             :: continuation ! not implemented yet, but implemented for GTPE
+
+    !temporary output
+    real                                :: dout
+    integer                             :: nbout
+    integer                             :: nb_receiver=100
+    real, allocatable,dimension(:)      :: heights
+    real, allocatable,dimension(:)      :: xplane
+    real, allocatable,dimension(:)      :: yplane
+    INTEGER                             :: nb_xplane
+    INTEGER                             :: nb_yplane
+    logical                             :: side
+    logical                             :: top
+
+    ! temporary pml
+    integer                             :: size
+    real                                :: param
+    real                                :: n
+
+    !temporary flow
+    logical                             :: external_flow
+    character(len=100)                  :: fname_flow
+    real                                :: Xs_flow, Ys_flow
+    logical                             :: uniform
+    logical                             :: logarithmic
+    real                                :: u0
+
+    ! temporary terrain 
+    logical                             :: external_terrain
+    character(len=100)                  :: fname_terrain
+    real                                :: Xs_terrain, Ys_terrain
+    logical                             :: gaussian_hill
+    real                                :: hill_length, hill_height, hill_pos
+
+
+    ! define element to be read from input.nml
+    namelist/input/ case_name, nb_freq, nb_theta, nb_receiver ,theta, frequencies, &
+                    Lx1,Lx2,Ly1,Ly2,Lz,dx,cfl, &                  
+                    continuation,dout, nbout, nb_receiver, heights,xplane,yplane, &
+                    nb_xplane,nb_yplane, side, top, &
+                    case_name,var0, size,param, n, imp, src, &
+                    external_flow, uniform, logarithmic,u0, &
+                    fname_flow, Xs_flow, Ys_flow, pe_model, &
+                    external_terrain, multi_domain, domain_step, fname_terrain, Xs_terrain, Ys_terrain, &
+                    gaussian_hill, hill_height, hill_length, hill_pos
+
+
+    allocate(theta(nb_theta))
+    allocate(frequencies(nb_freq))
+    allocate(heights(nb_receiver))
+    allocate(xplane(10))
+    allocate(yplane(10))
+    nb_xplane = 0
+    nb_yplane = 0
+    
+    pe_model = 0
+    uniform = .false.
+    external_flow = .false.
+    logarithmic = .false.
+
+
+    external_terrain = .false.
+    gaussian_hill = .false.
+    hill_height= 0.0
+    hill_length = 0.0
+    hill_pos = 0.0
+    multi_domain = .false.
+    
+    ! read inout file
+    open(unit=1,file= 'input.nml')
+    read(unit=1,nml=input)
+    close(1)
+
+    ! because we are using define type some of elements must be read and the assign to the structure
+    simu%case_name = case_name
+    simu%nb_theta = nb_theta
+    simu%nb_freq = nb_freq
+    allocate(simu%theta(simu%nb_theta))
+    allocate(simu%frequencies(simu%nb_freq))
+
+    simu%theta = theta(1:simu%nb_theta)
+    simu%frequencies= frequencies(1:simu%nb_freq)
+
+    simu%Lx1 = Lx1
+    simu%Lx2 = Lx2
+    simu%Ly1 = Ly1
+    simu%Ly2 = Ly2
+    simu%Lz = Lz
+    simu%dx = dx
+    simu%cfl = cfl
+    simu%external_flow = external_flow
+    simu%uniform       = uniform
+    simu%logarithmic   = logarithmic
+    simu%u0            = u0
+    simu%pe_model      = pe_model 
+    simu%multi_domain  = multi_domain
+    simu%domain_step   = domain_step
+    simu%continuation  = continuation 
+
+    simu%hh            = hill_height
+    simu%hl            = hill_length
+    simu%hpos          = hill_pos
+
+
+    if ((pe_model/=5) .and. (simu%hh/=0 .or. simu%hl/=0)) then 
+        print*, "warning you added terrain elevation but without using the gtpe model"
+        print*, "terrain elevation set to 0.0 every where"
+        simu%hh = 0 
+        simu%hl = 0 
+    end if 
+
+    pml%size = size
+    pml%param = param
+    pml%n = n
+
+    flow3D%fname = fname_flow
+    flow3D%Xs = Xs_flow
+    flow3D%Ys = Ys_flow
+    
+
+    terrain2D%ext = external_terrain
+    terrain2D%fname = fname_terrain
+    terrain2D%Xs  = Xs_terrain
+    terrain2D%Ys  = Ys_terrain
+    terrain2D%gaussian_hill  = gaussian_hill
+    terrain2D%hh = hill_height
+    terrain2D%hl = hill_length
+    terrain2D%hpos = hill_pos
+
+    !
+    output%dout = dout
+    output%nb_receiver = nb_receiver
+    allocate(output%heights(output%nb_receiver))
+    output%heights = heights(1:output%nb_receiver)
+    output%side = side
+    output%gen_side = side
+    output%top = top
+
+    allocate(output%xplane(nb_xplane))
+    output%xplane = xplane(1:nb_xplane)    
+    allocate(output%yplane(nb_yplane))
+    output%yplane = yplane(1:nb_yplane)
+
+end subroutine read_param
+
+!! @briefWrite the solution cartographies  in h5 file
+subroutine write_side2(case_name,theta,freq,sol,mesh)
+    use hdf5
+    use utils
+    use types
+    implicit none
+
+    ! input variables
+    character(len=40), intent(in)                           :: case_name
+    type(solution), INTENT(IN)                              :: sol
+    type(mesh_2D), INTENT(IN)                               :: mesh
+    real,intent(in)                                         :: theta, freq
+
+    ! HDF5 variables
+    integer(HID_T)                                          :: file_id, group_id
+    integer                                                 :: error,a
+    character(len=50)                                       :: file_name, group_name
+    character(len=10)                                       :: theta_str, freq_str
+    integer                                                 :: nx, ny, ndom
+
+    ndom = size(sol%p_over_p0,1)
+    nx = size(sol%p_over_p0,2)
+    ny = size(sol%p_over_p0,3)
+
+    if (int(theta)==theta) then 
+        theta_str = trim(adjustl(int_to_str(int(theta))))
+    else 
+        theta_str = trim(adjustl(float_to_str(theta)))
+    end if
+    file_name =  trim(case_name)
+    file_name=trim('./'//trim(case_name)//'_'//trim(theta_str)//'.h5')
+
+    !file=trim(adjustl(fname))//'_sol_.h5'
+    ! Initialize fortran interface
+    call h5open_f(error)
+    ! create new file
+    !call h5fcreate_f(fname, H5F_ACC_TRUNC_F,file_id,error)
+    call h5fopen_f (file_name, H5F_ACC_RDWR_F, file_id, error)
+
+    ! create a group (with frequency as name)
+    a = int(freq)
+    freq_str = adjustl(int_to_str(a))
+    group_name = trim('/solution/'//freq_str)
+    call h5gcreate_f(file_id, group_name, group_id, error)
+
+    ! write p imag and real
+  !  call write_2Darray(real(p_vect), ceiling((1.*nx)/nbout), ceiling((1.*ny)/nbout),'p_real',group_id)
+  !  call write_2Darray(aimag(p_vect), ceiling((1.*nx)/nbout), ceiling((1.*ny)/nbout),'p_imag',group_id)
+    call write_3Darray(sol%p_over_p0, ndom, nx, ny,'deltaL',group_id)
+    call write_3Darray(mesh%x_grid, ndom, nx, ny,'x_grid',group_id)
+    call write_3Darray(mesh%z_grid, ndom, nx, ny,'z_grid',group_id)
+    
+    nx = size(sol%deltaL_side,1)
+    ny = size(sol%deltaL_side,2)
+    call write_2Darray(sol%deltaL_side, nx, ny,'deltaL_int',group_id)
+
+
+    ! close group
+    call h5gclose_f(group_id, error)
+
+    ! close file
+    call h5fclose_f(file_id,error)
+    !close fortran interface
+    call h5close_f(error)
+end subroutine write_side2
+
+
+!! @briefWrite the solution cartographies  in h5 file
+subroutine write_side(case_name,theta,freq,sol)
+    use hdf5
+    use utils
+    use types
+    implicit none
+
+    ! input variables
+    character(len=40), intent(in)                           :: case_name
+    type(solution), INTENT(IN)                              :: sol
+    real,intent(in)                                         :: theta, freq
+
+    ! HDF5 variables
+    integer(HID_T)                                          :: file_id, group_id
+    integer                                                 :: error,a
+    character(len=50)                                       :: file_name, group_name
+    character(len=10)                                       :: theta_str, freq_str
+    integer                                                 :: nx, ny
+
+    nx = size(sol%deltaL_side,1)
+    ny = size(sol%deltaL_side,2)
+
+
+    if (int(theta)==theta) then 
+        theta_str = trim(adjustl(int_to_str(int(theta))))
+    else 
+        theta_str = trim(adjustl(float_to_str(theta)))
+    end if
+    file_name =  trim(case_name)
+    file_name=trim('./'//trim(case_name)//'_'//trim(theta_str)//'.h5')
+
+    !file=trim(adjustl(fname))//'_sol_.h5'
+    ! Initialize fortran interface
+    call h5open_f(error)
+    ! create new file
+    !call h5fcreate_f(fname, H5F_ACC_TRUNC_F,file_id,error)
+    call h5fopen_f (file_name, H5F_ACC_RDWR_F, file_id, error)
+
+    ! create a group (with frequency as name)
+    a = int(freq)
+    freq_str = adjustl(int_to_str(a))
+    group_name = trim('/solution/'//freq_str)
+    call h5gcreate_f(file_id, group_name, group_id, error)
+
+    ! write p imag and real
+  !  call write_2Darray(real(p_vect), ceiling((1.*nx)/nbout), ceiling((1.*ny)/nbout),'p_real',group_id)
+  !  call write_2Darray(aimag(p_vect), ceiling((1.*nx)/nbout), ceiling((1.*ny)/nbout),'p_imag',group_id)
+    call write_2Darray(sol%deltaL_side, nx, ny,'deltaL',group_id)
+
+
+    ! close group
+    call h5gclose_f(group_id, error)
+
+    ! close file
+    call h5fclose_f(file_id,error)
+    !close fortran interface
+    call h5close_f(error)
+end subroutine write_side
+
+
+
+!! @briefWrite the solution cartographies  in h5 file
+subroutine write_planes(case_name,theta,freq,sol,output)
+    use hdf5
+    use utils
+    use types
+    implicit none
+
+    ! input variables
+    character(len=40), intent(in)                           :: case_name
+    type(solution), INTENT(IN)                              :: sol
+    type(output_parameters),INTENT(IN)                      :: output
+    real,intent(in)                                         :: theta, freq
+
+    ! HDF5 variables
+    integer(HID_T)                                          :: file_id, group_id
+    integer                                                 :: error,a
+    character(len=50)                                       :: file_name, group_name
+    character(len=10)                                       :: theta_str, freq_str
+    integer                                                 :: nx, ny,nz
+
+
+
+    if (int(theta)==theta) then 
+        theta_str = trim(adjustl(int_to_str(int(theta))))
+    else 
+        theta_str = trim(adjustl(float_to_str(theta)))
+    end if
+    file_name =  trim(case_name)
+    file_name=trim('./'//trim(case_name)//'_'//trim(theta_str)//'.h5')
+
+    !file=trim(adjustl(fname))//'_sol_.h5'
+    ! Initialize fortran interface
+    call h5open_f(error)
+    ! create new file
+    !call h5fcreate_f(fname, H5F_ACC_TRUNC_F,file_id,error)
+    call h5fopen_f (file_name, H5F_ACC_RDWR_F, file_id, error)
+
+    ! create a group (with frequency as name)
+    a = int(freq)
+    freq_str = adjustl(int_to_str(a))
+    group_name = trim('/planes/'//freq_str)
+    call h5gcreate_f(file_id, group_name, group_id, error)
+
+    ! write p imag and real
+    !  call write_2Darray(real(p_vect), ceiling((1.*nx)/nbout), ceiling((1.*ny)/nbout),'p_real',group_id)
+    !  call write_2Darray(aimag(p_vect), ceiling((1.*nx)/nbout), ceiling((1.*ny)/nbout),'p_imag',group_id)
+    if (size(output%xplane)>0) then
+        nx = size(sol%xplane,1)
+        ny = size(sol%yplane,1)
+        nz = size(sol%yplane,2)
+        call write_2Darray(sol%xplane, nx, nz,'xplane',group_id)
+        call write_1Darray(sol%ycoord,nx,'xycoord',group_id)
+        call write_1Darray(output%xplane,nx,'xxcoord',group_id)
+        call write_1Darray(sol%xcount,nx,'xcount',group_id)
+    endif 
+    if (size(output%yplane)>0) then 
+        nx = size(sol%xplane,1)
+        ny = size(sol%yplane,1)
+        nz = size(sol%yplane,2)
+        call write_2Darray(sol%yplane, ny, nz,'yplane',group_id)
+        call write_1Darray(sol%xcoord,ny,'yxcoord',group_id)
+        call write_1Darray(output%yplane,ny,'yycoord',group_id)
+        call write_1Darray(sol%ycount,ny,'ycount',group_id)
+    endif 
+
+    ! close group
+    call h5gclose_f(group_id, error)
+
+    ! close file
+    call h5fclose_f(file_id,error)
+    !close fortran interface
+    call h5close_f(error)
+end subroutine write_planes
+
+
+
+!! @brief Write receiver
+subroutine write_receiver(case_name,theta,freq, nx,heights, receiver)
+    use hdf5
+    use utils
+    implicit none
+
+    ! input variables
+    character(len=40), intent(in)                           :: case_name
+    integer, intent(in)                                     :: nx
+    real,dimension(:,:), intent(in)                          :: receiver
+    real,intent(in)                                         :: theta, freq
+    real,dimension(:),intent(in)                            :: heights
+
+    ! HDF5 variables
+    integer(HID_T)                                          :: file_id, group_id
+    integer                                                 :: error,a,ii
+    character(len=50)                                       :: file_name, group_name
+    character(len=10)                                       :: theta_str, freq_str, height_str
+
+
+    ! compute file name
+    !-----------------------------------------------------------------------
+    file_name =  trim(case_name)
+    ! theta_str = adjustl(float_to_str(theta))
+    if (int(theta)==theta) then 
+        theta_str = trim(adjustl(int_to_str(int(theta))))
+    else 
+        theta_str = trim(adjustl(float_to_str(theta)))
+    end if
+    file_name=trim('./'//trim(case_name)//'_'//trim(theta_str)//'.h5')
+
+    ! Initialize fortran interface
+    call h5open_f(error)
+    ! create new file
+    call h5fopen_f (file_name, H5F_ACC_RDWR_F, file_id, error)
+
+    ! create a group (with frequency as name)
+    !-----------------------------------------------------------------------
+    ! a = int(freq)
+    ! freq_str = adjustl(int_to_str(a))
+    if (int(freq)==freq) then 
+        freq_str = trim(adjustl(int_to_str(int(freq))))
+    else 
+        freq_str = trim(adjustl(float_to_str(freq)))
+    end if
+    group_name = trim('/receiver/'//freq_str)
+
+    call h5gcreate_f(file_id, group_name, group_id, error)
+
+    call write_2Darray(receiver, nx, size(heights),'deltaL',group_id)
+    call h5gclose_f(group_id, error)
+    ! close file
+    call h5fclose_f(file_id,error)
+    !close fortran interface
+    call h5close_f(error)
+end subroutine write_receiver
+
+
+subroutine write_mesh(case_name,theta,mesh)
+    use hdf5
+    use utils
+    use types
+    implicit none
+
+    ! input variables
+    character(len=40), intent(in)                           :: case_name
+    type(mesh_2D), INTENT(IN)                               :: mesh
+    real,intent(in)                                         :: theta
+
+    ! HDF5 variables
+    integer(HID_T)                                          :: file_id, group_id
+    integer                                                 :: error
+    character(len=50)                                       :: file_name
+    character(len=10)                                       :: theta_str, freq_str
+
+
+
+    ! theta_str = adjustl(float_to_str(theta))
+    if (int(theta)==theta) then 
+        theta_str = trim(adjustl(int_to_str(int(theta))))
+    else 
+        theta_str = trim(adjustl(float_to_str(theta)))
+    end if
+    file_name =  trim(case_name)
+    file_name=trim('./'//trim(case_name)//'_'//trim(theta_str)//'.h5')
+    
+
+    ! Initialize fortran interface
+    call h5open_f(error)
+    ! create new file
+    !call h5fcreate_f(fname, H5F_ACC_TRUNC_F,file_id,error)
+    call h5fopen_f (file_name, H5F_ACC_RDWR_F, file_id, error)
+    ! create group mesh
+    call h5gcreate_f(file_id, 'mesh', group_id, error)
+
+    !write mesh
+    call  write_1Darray(mesh%x_coarse,size(mesh%x_coarse),'x',group_id)
+    call  write_1Darray(mesh%z_coarse,size(mesh%z_coarse),'z',group_id)
+
+    call  write_2Darray(mesh%x_coarse_grid,size(mesh%x_coarse),size(mesh%z_coarse),'x_grid',group_id)
+    call  write_2Darray(mesh%z_coarse_grid,size(mesh%x_coarse),size(mesh%z_coarse),'z_grid',group_id)
+    call  write_1Darray(mesh%h_coarse,size(mesh%x_coarse),'h',group_id)
+    call  write_1real(theta,'tau',group_id)
+
+    ! close group
+    call h5gclose_f(group_id, error)
+
+    ! close file
+    call h5fclose_f(file_id,error)
+    !close fortran interface
+    call h5close_f(error)
+end subroutine write_mesh
+
+subroutine write_2Dflow(u, c, x, z, theta)
+    use hdf5
+    use utils
+    use types
+    implicit none
+
+    ! input variables
+    real,dimension(:,:), intent(in)                           :: u, c
+    real,dimension(:,:), intent(in)                           :: x, z
+    real, intent(in)                                          :: theta
+    character(len=15)                                         :: theta_str,file_name
+
+    ! HDF5 variables
+    integer(HID_T)                                          :: file_id
+    integer                                                 :: error
+
+    ! Initialize fortran interface
+    call h5open_f(error)
+    ! create new file
+    if (int(theta)==theta) then 
+        theta_str = trim(adjustl(int_to_str(int(theta))))
+    else 
+        theta_str = trim(adjustl(float_to_str(theta)))
+    end if
+    file_name=trim('./flow_'//trim(theta_str)//'.h5')
+    call h5fcreate_f(file_name, H5F_ACC_TRUNC_F,file_id,error)
+
+    ! write mesh
+    call  write_2Darray(x,size(x,1),size(x,2),'x',file_id)
+    call  write_2Darray(z,size(z,1),size(z,2),'z',file_id)
+
+    ! write flow
+    call write_2Darray(u, size(u,1), size(u,2), 'u',file_id)
+    call write_2Darray(c, size(c,1), size(c,2), 'c',file_id)
+    ! call write_2Darray(flow2D%tau, ceiling((1.*nx)/nbout), nz,'tau',file_id)
+    ! call write_2Darray(flow2D%epsilon, ceiling((1.*nx)/nbout), nz,'epsilon',file_id)
+    ! call write_2Darray(flow2D%gamma, ceiling((1.*nx)/nbout), nz,'gamma',file_id)
+
+    ! close file
+    call h5fclose_f(file_id,error)
+    !close fortran interface
+    call h5close_f(error)
+end subroutine write_2Dflow
+
+subroutine read_generic_h5flow3D(flow3D, c0) !,ratio,Lx, Ly, Lz,z_i, delta, flow3D)
+  use hdf5
+  use utils
+  use types
+  !implicit none
+
+  ! input variables
+  type(meanflow3D), intent(inout)                         :: flow3D
+  real, intent(in)                                        :: c0
+  !local variables
+  integer                                                 :: nx, ny, nz 
+  ! HDF5 variables
+  integer(HID_T)                                          :: file_space, file_id, dset_id,dspace_id, memspace
+  integer                                                 :: error,a
+  logical                                                 :: exists
+  character(len=10)                                       :: theta_str
+  integer(HSIZE_T), dimension(3)                          :: dims_u, dims_v, dims_c, maxdims
+  integer(HSIZE_T), dimension(1)                          :: dims_x, dims_y, dims_z
+  real, allocatable, dimension(:,:,:)                     :: u_temp
+  real, allocatable, dimension(:)                         :: p
+  integer                                                 :: ii, jj
+  logical                                                 :: file_exists
+  integer(hsize_t), dimension(3) :: start, stride, count, block
+
+  ! read of the 3 component of the flow
+  !-------------------------------------------------------------------------
+  ! read u
+  call h5open_f(error)
+  ! try multiple time to open the file 
+  ! (implementation due to multiple call to the same file when parallelizing the
+  ! the method
+  error = -1
+  do while (error==-1)
+    call h5fopen_f (trim(flow3D%fname), H5F_ACC_RDONLY_F, file_id, error)
+    call sleep(1)
+    ! print*, error
+  end do
+  
+  ! Read u 
+  call h5lexists_f(file_id, 'u', exists, error)
+  if (error /= 0) then
+      call h5fclose_f(file_id, error)
+      call stop_error("Failed to check existence of dataset u ")
+  end if
+
+  if (exists) then
+    call h5dopen_f(file_id, 'u', dset_id, error)
+    call h5dget_space_f(dset_id,dspace_id,error)
+    ! Get the filespace (how data is stored in the file)
+    call h5dget_space_f(dset_id, file_space, error)
+    call h5sget_simple_extent_dims_f(dspace_id, dims_u, maxdims, error)
+
+    nz = int(dims_u(1))
+    ny = int(dims_u(2))
+    nx = int(dims_u(3))
+    
+    flow3D%nz = int(dims_u(1))
+    flow3D%ny = int(dims_u(2))
+    flow3D%nx = int(dims_u(3))
+    ! Define the hyperslab: read the entire dataset, but reorder the axes
+
+    if (.not. allocated(flow3D%u)) allocate(flow3D%u(nx, ny, nz))
+    if (.not. allocated(u_temp)) allocate(u_temp(nz, ny, nx))
+
+    ! call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_u, error)
+    call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_u, error)
+    call h5dclose_f(dset_id, error)
+    ! flow3D%u = 0.0
+    
+    call transpose_3D_matrix(u_temp, flow3D%u)
+    
+    deallocate(u_temp)
+  else
+      print *, "Dataset u does not exist"
+      ! Close the file
+      call h5fclose_f(file_id, error)
+      stop 
+  end if
+
+  ! reading x array 
+  call h5lexists_f(file_id, 'x', exists, error)
+  if (error /= 0) then
+      print *, "Failed to check existence of dataset x " 
+      call h5fclose_f(file_id, error)
+      stop
+  end if
+
+  if (exists) then
+    call h5dopen_f(file_id, 'x', dset_id, error)
+    call h5dget_space_f(dset_id,dspace_id,error)
+    call h5sget_simple_extent_dims_f(dspace_id, dims_x, maxdims, error)
+    if (int(dims_x(1)) /= nx) then
+        print *, "x array and u does not have the same dimension"
+        print *, dims_x(1)
+        call h5fclose_f(file_id, error)
+        stop 
+    end if 
+
+    if (.not. allocated(flow3D%x)) allocate(flow3D%x(nx))
+    call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,flow3D%x, dims_x, error)
+    call h5dclose_f(dset_id, error)
+  else
+      print *, "Dataset x does not exist"
+      ! Close the file
+      call h5fclose_f(file_id, error)
+      stop 
+  end if
+
+  ! reading y array 
+  call h5lexists_f(file_id, 'y', exists, error)
+  if (error /= 0) then
+      print *, "Failed to check existence of dataset y " 
+      call h5fclose_f(file_id, error)
+      stop
+  end if
+
+  if (exists) then
+    call h5dopen_f(file_id, 'y', dset_id, error)
+    call h5dget_space_f(dset_id,dspace_id,error)
+    call h5sget_simple_extent_dims_f(dspace_id, dims_y, maxdims, error)
+    if (int(dims_y(1)) /= ny) then
+        print *, "y array and u does not have the same dimension"
+        call h5fclose_f(file_id, error)
+        stop 
+    end if 
+
+    if (.not. allocated(flow3D%y)) allocate(flow3D%y(ny))
+    call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,flow3D%y, dims_y, error)
+    call h5dclose_f(dset_id, error)
+  else
+      print *, "Dataset y does not exist"
+      ! Close the file
+      call h5fclose_f(file_id, error)
+      stop 
+  end if
+
+
+  ! reading z array 
+  call h5lexists_f(file_id, 'z', exists, error)
+  if (error /= 0) then
+      print *, "Failed to check existence of dataset z " 
+      call h5fclose_f(file_id, error)
+      stop
+  end if
+
+  if (exists) then
+    call h5dopen_f(file_id, 'z', dset_id, error)
+    call h5dget_space_f(dset_id,dspace_id,error)
+    call h5sget_simple_extent_dims_f(dspace_id, dims_z, maxdims, error)
+    if (int(dims_z(1)) /= nz) then
+        print *, "z array and u does not have the same dimension"
+        call h5fclose_f(file_id, error)
+        stop 
+    end if 
+
+    if (.not. allocated(flow3D%z)) allocate(flow3D%z(nz))
+    call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,flow3D%z, dims_z, error)
+    call h5dclose_f(dset_id, error)
+  else
+      print *, "Dataset z does not exist"
+      ! Close the file
+      call h5fclose_f(file_id, error)
+      stop 
+  end if
+
+  ! Read not compulsory input (v, w, c)
+  ! ---------------------------------------------------------------------------
+
+  ! Read v
+  if (.not. allocated(flow3D%v)) allocate(flow3D%v(nx, ny, nz))
+  call h5lexists_f(file_id, 'v', exists, error)
+  if (error /= 0) then
+      print *, "Failed to check existence of dataset v " 
+      flow3D%v = 0.0
+  end if
+
+  if (exists) then
+    call h5dopen_f(file_id, 'v', dset_id, error)
+    call h5dget_space_f(dset_id,dspace_id,error)
+    call h5sget_simple_extent_dims_f(dspace_id, dims_v, maxdims, error)
+    if (any(dims_v /= dims_u)) then 
+        print *, "u array and v does not have the same dimension, vset to 0.0"
+        flow3D%v = 0.0
+    else 
+        nz = int(dims_v(1))
+        ny = int(dims_v(2))
+        nx = int(dims_v(3))
+        print *, nx, ny, nz
+
+        if (.not. allocated(flow3D%c)) allocate(flow3D%v(nx, ny, nz))
+        if (.not. allocated(u_temp)) allocate(u_temp(nz, ny, nx))
+
+        ! call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_u, error)
+        call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_v, error)
+        call h5dclose_f(dset_id, error)
+    
+        call transpose_3D_matrix(u_temp, flow3D%v)
+        deallocate(u_temp)
+    end if 
+  else
+      print *, "Dataset v does not exist, v set to 0.0"
+      flow3D%v = 0.0
+  end if
+
+
+  ! Read c
+  if (.not. allocated(flow3D%c)) allocate(flow3D%c(nx, ny, nz))
+  call h5lexists_f(file_id, 'c', exists, error)
+  if (error /= 0) then
+      print *, "Failed to check existence of dataset v "
+      flow3D%c = c0
+  end if
+
+  if (exists) then
+    call h5dopen_f(file_id, 'c', dset_id, error)
+    call h5dget_space_f(dset_id,dspace_id,error)
+    call h5sget_simple_extent_dims_f(dspace_id, dims_c, maxdims, error)
+    if (any(dims_c /= dims_u)) then
+        print *, "u array and c does not have the same dimension, c set to c0"
+        flow3D%c = c0
+    else 
+
+        nz = int(dims_c(1))
+        ny = int(dims_c(2))
+        nx = int(dims_c(3))
+        print *, nx, ny, nz
+
+        if (.not. allocated(flow3D%c)) allocate(flow3D%c(nx, ny, nz))
+        if (.not. allocated(u_temp)) allocate(u_temp(nz, ny, nx))
+
+        ! call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_u, error)
+        call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_c, error)
+        call h5dclose_f(dset_id, error)
+    
+        call transpose_3D_matrix(u_temp, flow3D%c)
+        deallocate(u_temp)
+    end if 
+  else
+      print *, "Dataset c does not exist, c set to c0"
+      flow3D%c = c0
+  end if
+  ! Close the file
+  call h5fclose_f(file_id, error)
+  ! Close FORTRAN interface.
+  call h5close_f(error)
+
+end subroutine read_generic_h5flow3D
+
+
+subroutine read_h5_terrain2D(terrain2D)
+  use hdf5
+  use utils
+  use types
+  !implicit none
+
+  ! input variables
+  type(terrain_elevation), intent(inout)                  :: terrain2D
+  ! HDF5 variables
+  integer(HID_T)                                          :: file_space, file_id, dset_id,dspace_id, memspace
+  integer                                                 :: error,a
+  logical                                                 :: exists
+  integer(HSIZE_T), dimension(2)                          :: dims_h, maxdims
+  integer(HSIZE_T), dimension(1)                          :: dims_x, dims_y
+  real, allocatable, dimension(:,:)                       :: h_temp
+  integer                                                 :: ii, jj
+  logical                                                 :: file_exists
+  integer(hsize_t), dimension(3)                          :: start, stride, count, block
+
+  ! read of the 3 component of the flow
+  !-------------------------------------------------------------------------
+  ! read u
+  call h5open_f(error)
+  ! try multiple time to open the file 
+  ! (implementation due to multiple call to the same file when parallelizing the
+  ! the method
+  error = -1
+  do while (error==-1)
+    call h5fopen_f (trim(terrain2D%fname), H5F_ACC_RDONLY_F, file_id, error)
+    call sleep(1)
+    ! print*, error
+  end do
+  
+  ! Read u 
+  call h5lexists_f(file_id, 'h', exists, error)
+  if (error /= 0) then
+      call h5fclose_f(file_id, error)
+      call stop_error("Failed to check existence of dataset h ")
+  end if
+
+  if (exists) then
+    call h5dopen_f(file_id, 'h', dset_id, error)
+    call h5dget_space_f(dset_id,dspace_id,error)
+    ! Get the filespace (how data is stored in the file)
+    call h5dget_space_f(dset_id, file_space, error)
+    call h5sget_simple_extent_dims_f(dspace_id, dims_h, maxdims, error)
+
+    terrain2D%ny = int(dims_h(1))
+    terrain2D%nx = int(dims_h(2))
+    
+    if (.not. allocated(terrain2D%h)) allocate(terrain2D%h(terrain2D%nx, terrain2D%ny))
+    if (.not. allocated(h_temp)) allocate(h_temp(terrain2D%ny, terrain2D%nx))
+
+    ! call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_u, error)
+    call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,h_temp, dims_h, error)
+    call h5dclose_f(dset_id, error)
+    ! flow3D%u = 0.0
+    
+    call transpose_2D_matrix(h_temp, terrain2D%h)
+    
+    deallocate(h_temp)
+  else
+      print *, "Dataset h does not exist"
+      ! Close the file
+      call h5fclose_f(file_id, error)
+      stop 
+  end if
+
+  ! reading x array 
+  call h5lexists_f(file_id, 'x', exists, error)
+  if (error /= 0) then
+      print *, "Failed to check existence of dataset x " 
+      call h5fclose_f(file_id, error)
+      stop
+  end if
+
+  if (exists) then
+    call h5dopen_f(file_id, 'x', dset_id, error)
+    call h5dget_space_f(dset_id,dspace_id,error)
+    call h5sget_simple_extent_dims_f(dspace_id, dims_x, maxdims, error)
+    if (int(dims_x(1)) /= terrain2D%nx) then
+        print *, "x array and h does not have the same dimension"
+        print *, dims_x(1)
+        call h5fclose_f(file_id, error)
+        stop 
+    end if 
+
+    if (.not. allocated(terrain2D%x)) allocate(terrain2D%x(terrain2D%nx))
+    call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,terrain2D%x, dims_x, error)
+    call h5dclose_f(dset_id, error)
+  else
+      print *, "Dataset x does not exist"
+      ! Close the file
+      call h5fclose_f(file_id, error)
+      stop 
+  end if
+
+  ! reading y array 
+  call h5lexists_f(file_id, 'y', exists, error)
+  if (error /= 0) then
+      print *, "Failed to check existence of dataset y " 
+      call h5fclose_f(file_id, error)
+      stop
+  end if
+
+  if (exists) then
+    call h5dopen_f(file_id, 'y', dset_id, error)
+    call h5dget_space_f(dset_id,dspace_id,error)
+    call h5sget_simple_extent_dims_f(dspace_id, dims_y, maxdims, error)
+    if (int(dims_y(1)) /= terrain2D%ny) then
+        print *, "y array and h does not have the same dimension"
+        call h5fclose_f(file_id, error)
+        stop 
+    end if 
+
+    if (.not. allocated(terrain2D%y)) allocate(terrain2D%y(terrain2D%ny))
+    call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,terrain2D%y, dims_y, error)
+    call h5dclose_f(dset_id, error)
+  else
+      print *, "Dataset y does not exist"
+      ! Close the file
+      call h5fclose_f(file_id, error)
+      stop 
+  end if
+  ! Close the file
+  call h5fclose_f(file_id, error)
+  ! Close FORTRAN interface.
+  call h5close_f(error)
+
+end subroutine read_h5_terrain2D
+end module read_write

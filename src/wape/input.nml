@@ -1,0 +1,97 @@
+$input
+! general parameters 
+!------------------------------------------------------------------------------
+case_name='c0'
+var0%c=343
+var0%rho=1.2
+var0%gamma=1.4
+
+! Frequencies 
+nb_freq=4
+frequencies(1)=50,100,200,500
+
+! Angles 
+nb_theta=1
+theta(1)=0
+
+! Domain definition 
+Lx1=3500.0
+Lx2=500.0
+Ly1=1000.0
+Ly2=1000.0
+Lz=300
+
+! type of PE model 
+! 0: wape, 1: wape_m, 2: wape_eff, 3: nape, 4: nape_eff
+! the definition of the model are given in Table 1 of 
+! Ostashev, V.E., Colas, J., Dragna, D., Wilson, D.K., 2024. 
+! Phase-preserving narrow- and wide-angle parabolic equations 
+! for sound propagation in moving media. 
+! The Journal of the Acoustical Society of America 155,
+! 1086–1102. https://doi.org/10.1121/10.0024460
+pe_model = 0
+
+! Numerical parameters 
+!------------------------------------------------------------------------------
+dx=0.5
+cfl=0.1
+! PML
+size=30
+param=50000.0
+n=2.5
+! impedance
+imp%sigmae=50000.0
+imp%alphae=100.0
+imp%rigid=.false.
+
+! Source 
+src%pos_x=0.0
+src%pos_z=90
+
+! External Flow 
+!------------------------------------------------------------------------------
+! if .true. read from twente LES
+external_flow=.false.
+! if .true. constant flow equal to u0
+uniform=.false.
+
+! if .true. log profile with z0=0.002
+logarithmic=.false.
+u0=11
+
+! Set the type of WAPE used
+! if .true. Ostashev WAPE, else classic WAPE
+arbitrary=.true.
+
+! if true newa phase preserving WAPE
+arbitrary_new=.false.
+
+! (i am not sure this does somethind) 
+interpolation=.true.
+
+! file for 3D flow data
+! position of the source inside the flow
+flow3D%fname='/store/lmfa-2/acoustique-nl/simu_jules/LES/2T/C1/blue/outputf/flow.h5'
+flow3D%Xs=500
+flow3D%Ys=1000
+
+! Set output paramaters 
+!------------------------------------------------------------------------------
+dout=1
+nb_receiver=3
+heights(1)=2.0, 10, 100
+side=.true.
+
+! does not doe anything 
+top=.false.
+
+! if continuation set to true resart from the last computed angles
+! not yet a continuation with respect to frequency 
+continuation=.false.
+
+! Set the plane in the complete domain where the solution must be recorded
+nb_xplane=1
+xplane(1)=1000
+nb_yplane=1
+yplane(1)=1000
+$end input
