@@ -2,23 +2,41 @@
 # make omp : compilation avec -fopenmp
 # possibilite de decommenter lignes pour ajouter d'autres options de compilation a FCFLAGS
 
-SHELL = /bin/bash
+# default compilation with gfortran 
+# to compile with ifort run make intel
+FC = gfortran
+# IFC = ifort
 
+# on MAC 
+# INC = /usr/local/include/
+# LIB = /usr/local/lib/
+
+# on Linux 
+INC = /usr/include/hdf5/serial
+LIB = usr/lib/x86_64-linux-gnu/hdf5/serial
+
+# to compile on Orion uncomment these lines:
+# IFC = ifx
+# INC = ${EBROOTHDF5}/include
+# LIB = ${EBROOTHDF5}/lib
+
+
+SHELL = /bin/bash
 chemin_modules = './'
 
-HDF5 = /softs/eb/common/software/HDF5/1.8.20-intel-2018a/
-FC = gfortran
-IFC = ifort
-
-LIB = usr/lib/x86_64-linux-gnu/hdf5/serial
-INCN = /usr/include/hdf5/serial
-
-LIBI =$(HDF5)/lib
-INCI = $(HDF5)/include
-#INC = /usr/lib/x86_64-linux-gnu/hdf5/serial
-# INC = /usr/include/hdf5/serial/
-INC = /usr/local/include/
-LIB = usr/local/lib/
+# HDF5 = /softs/eb/common/software/HDF5/1.8.20-intel-2018a/
+# FC = gfortran
+# IFC = ifort
+#
+# LIB = usr/lib/x86_64-linux-gnu/hdf5/serial
+# INCN = /usr/include/hdf5/serial
+#
+# LIBI =$(HDF5)/lib
+# INCI = $(HDF5)/include
+# #INC = /usr/lib/x86_64-linux-gnu/hdf5/serial
+# # INC = /usr/include/hdf5/serial/
+# INC = /usr/local/include/
+# LIB = usr/local/lib/
 # INC = /usr/lib64/gfortran/modules
 
 # Warnings flags

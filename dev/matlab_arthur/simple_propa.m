@@ -189,7 +189,7 @@ function []=simple_propa(r_max,d_Theta,freq) %,topocal
     k0 = 2*pi/lambda;
 
     % Resolution spatiale
-    dr_v = min([lambda/10 0.1]); %initial. Nb points minimum
+    dr_v = min([lambda/50 0.1]); %initial. Nb points minimum
     dz = dr_v;
     
     %% Boucle rotation domaines

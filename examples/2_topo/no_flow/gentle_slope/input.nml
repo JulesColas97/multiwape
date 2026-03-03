@@ -1,7 +1,7 @@
 $input
 ! general parameters 
 !------------------------------------------------------------------------------
-case_name='gtpeSlope'
+case_name='multiSlope'
 c0=343
 rho0=1.2
 gamma0=1.4
@@ -15,7 +15,7 @@ nb_tau=1
 tau(1)=0
 
 ! Domain definition 
-Lx1=400.0
+Lx1=500.0
 Lx2=500.0
 Ly1=1000.0
 Ly2=1000.0
@@ -31,13 +31,13 @@ source_height=50
 ! for sound propagation in moving media. 
 ! The Journal of the Acoustical Society of America 155,
 ! 1086–1102. https://doi.org/10.1121/10.0024460
-pe_model=5
-multi_domain=.false. 
-domain_step=10
+pe_model=0
+multi_domain=.true. 
+domain_step=200
 
 ! Numerical parameters 
 !------------------------------------------------------------------------------
-cfl=0.1
+cfl=0.01
 ! PML
 pml_size=30
 pml_param=50000.0

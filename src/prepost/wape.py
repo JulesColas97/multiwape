@@ -12,7 +12,7 @@ import pickle
 import os.path
 import time 
 import logging     
-import logging 
+logger = logging.getLogger(__name__)
 
 from .utils import computeThirdOctaveFrequencies, chkList, interp_weights, interpolate
 
@@ -23,28 +23,17 @@ class PeResults:
 
 
     Args:
-        casename (str): Name of the case.
-        iTurb (int): Index of the turbine.
-        height (float): Source height.
-        tau (float): Propagation angle.
-        dirname (str, optional): Directory name. Defaults to "./".
-        distribute_tau (int, optional): Number of tau distributions. Defaults to None.
+        fname (str): File name of the H5 file.
     """
-    def __init__(self, casename: str, iTurb: int, height: float, tau: float, dirname: str = "./", distribute_tau: int = None):
-        self.casename = casename
-        self.iTurb = iTurb
-        self.tau = tau
-        if int(tau) == tau:
-            self.tau_str = format(tau, "04d")
-        else:
-            self.tau_str = str(tau)
+    def __init__(self, fname: str = None):
 
-        self.height = height
-        self.dirname = dirname
-        self.distribute_tau = distribute_tau
         self.deltaL = None
         self.receiver = None
         self.THIRD = False
+        self.SIDE = True
+
+        if fname is not None:
+            self.read_carto(fname)
 
     def read_carto(self, fname: str):
         """Reads the cartography data from the H5 file.
@@ -54,10 +43,17 @@ class PeResults:
         Args:
             fname (str): File name of the H5 file.
         """
+        logger.info("Reading deltaL cartography from : %s"%(fname))
+        # with h5py.File(fname, "r") as file:
         file = h5py.File(fname, "r")
         solutions = file.get("solution")
         mesh = file.get("mesh")
         frequencies = list(solutions.keys())
+
+        # except FileNotFoundError:
+        #     logger.error("File  %s not found"%fname)
+        #     quit()
+
         self.frequencies = np.array([float(i) for i in frequencies])
         self.x = np.array(mesh["x"])
         self.z = np.array(mesh["z"])
@@ -69,7 +65,8 @@ class PeResults:
         # solution matrix (Nz,Nx,Nf)
         for ii in range(len(frequencies)):
             sol = solutions.get(frequencies[ii])
-            self.deltaL[:, :, ii] = np.transpose(np.array(sol["deltaL_side"]))
+            self.deltaL[:, :, ii] = np.transpose(np.array(sol["deltaL"]))
+        self.SIDE = True
 
     def read_receiver(self, fname: str):
         """Reads the receiver data from the H5 file.
@@ -79,25 +76,85 @@ class PeResults:
         Args:
             fname (str): File name of the H5 file.
         """
+        logger.info("Reading deltaL receiver from : %s"%(fname))
         file = h5py.File(fname, "r")
         mesh = file.get("mesh")
-        self.x = np.array(mesh["x"])
-
-        # read delta L saved at receivers
         receivers_all = file.get("receiver")
-        self.heights = np.array(receivers_all.get("heights"))
         frequencies = list(receivers_all.keys())
+
+        # except FilenotFoundError: 
+        #     logger.error("File %s not found" % fname)
+        #     quit()
+        
+            
+        self.x = np.array(mesh["x"])
+        self.h = np.array(mesh["h"])
+        self.z = np.array(receivers_all.get("heights"))
+
+        self.x_grid, self.z_grid  = np.meshgrid(self.x, self.z, indexing="ij")
+        self.z_grid += self.h[:,None]
+
         id_height = frequencies.index("heights")
         frequencies.pop(id_height)
         self.frequencies = np.array([float(i) for i in frequencies])
-        self.z = self.heights
 
-        self.receiver = np.zeros(
-            (len(self.x), len(self.heights), len(self.frequencies))
+        self.deltaL = np.zeros(
+            (len(self.x), len(self.z), len(self.frequencies))
         )
         for ii in range(len(self.frequencies)):
             rec = receivers_all.get(frequencies[ii])
-            self.receiver[:, :, ii] = np.transpose(np.array(rec["deltaL_rec"]))
+            self.deltaL[:, :, ii] = np.transpose(np.array(rec["deltaL"]))
+
+        self.SIDE = False
+
+
+
+    def plotSide(self, freq: float, cmap: str = "RdBu_r"):
+        """Plots the side view of the deltaL for a given frequency.
+        Must be used after `read_carto()`
+
+        Args:
+            freq (float): Frequency to plot.
+            cmap (str, optional): Colormap to use. Defaults to "RdBu_r".
+        """
+        ifreq = np.nonzero(self.frequencies == freq)[0][0]
+        if ifreq is None:
+            logger.error("Frequency %s was not computed"%freq)
+            return
+        if not  self.SIDE:
+            logger.warning("you are plotting side view but only receivers are loaded.")
+
+        plt.pcolormesh(
+            self.x_grid, self.z_grid, self.deltaL[:, :, ifreq], cmap=cmap, shading="gouraud"
+        )
+
+
+
+    def plotLine(self, freq: float, z: float, **kwargs):
+        """Plots the deltaL along a line at a given frequency and height.
+        It must be used after the `read_receiver()`functions.
+
+        Args:
+            freq (float): Frequency to plot.
+            z (float): Height to plot.
+            **kwargs: Additional keyword arguments for plotting.
+        """
+        ifreq = np.nonzero(self.frequencies == freq)[0][0]
+        iz = np.nonzero(self.z == z)[0][0]
+        if ifreq is None:
+            logger.error("Frequency %s was not calculated."%freq)
+            return
+        if iz is None:
+            print("Receiver's height %s was not calculated."%z)
+            return
+        
+        if self.SIDE:
+            logger.warning("you are plotting line from the cartography")
+        plt.plot(self.x, self.deltaL[:, iz, ifreq],**kwargs)
+
+
+
+
 
     def read_planes(self, fname: str):
         """Reads the plane data from the H5 file.
@@ -151,42 +208,7 @@ class PeResults:
         print(t_read/t_tot, t_info/t_tot, t_get_dat/t_tot) 
         print('----------')
 
-    def plotSide(self, freq: float, cmap: str = "RdBu_r"):
-        """Plots the side view of the deltaL for a given frequency.
-        Must be used after `read_carto()`
 
-        Args:
-            freq (float): Frequency to plot.
-            cmap (str, optional): Colormap to use. Defaults to "RdBu_r".
-        """
-        ifreq = np.nonzero(self.frequencies == freq)[0][0]
-        if ifreq is None:
-            print("frequence was not calculated.")
-            return
-        plt.pcolormesh(
-            self.x_grid, self.z_grid, self.deltaL[:, :, ifreq], cmap=cmap, shading="gouraud"
-        )
-
-    def plotSide3octave(self, freq: float, cmap: str = "RdBu_r"):
-        """Plots the side view of the deltaL for a given third-octave frequency.
-        Must be used after computing the third octave averaged solution with  `compute3Octave`.
-        Args:
-            freq (float): Third-octave frequency to plot.
-            cmap (str, optional): Colormap to use. Defaults to "RdBu_r".
-        """
-        ifreq = np.nonzero(self.fc == freq)[0][0]
-        if ifreq is None:
-            print("frequence was not calculated.")
-            return
-        plt.pcolormesh(
-            self.x,
-            self.z,
-            self.deltaL3octave[:, :, ifreq].T,
-            cmap=cmap,
-            shading="gouraud",
-        )
-        plt.clim(-10, 10)
-        plt.ylim(0, 300)
 
     def plotLineTotalDeltaL(self, height: float):
         """Plots the total deltaL along a line at a given height.
@@ -219,45 +241,6 @@ class PeResults:
         plt.gca().set_aspect("equal", adjustable="box")
         plt.ylim(0, 300)
 
-    def plotLine(self, freq: float, z: float, **kwargs):
-        """Plots the deltaL along a line at a given frequency and height.
-        It must be used after the `read_receiver()`functions.
-
-        Args:
-            freq (float): Frequency to plot.
-            z (float): Height to plot.
-            **kwargs: Additional keyword arguments for plotting.
-        """
-        ifreq = np.nonzero(self.frequencies == freq)[0][0]
-        iz = np.nonzero(self.z == z)[0][0]
-        if ifreq is None:
-            print("frequence was not calculated.")
-            return
-        if iz is None:
-            print("receiver's height was not calculated.")
-            return
-        if self.receiver is not None:
-            plt.plot(self.x, self.receiver[:, iz, ifreq],**kwargs)
-        else:
-            plt.plot(self.x, self.deltaL[:, iz, ifreq],**kwargs)
-
-    def plotLine3octave(self, freq: float, height: float, **kwargs):
-        """Plots the deltaL along a line at a given third-octave frequency and height.
-
-        Args:
-            freq (float): Third-octave frequency to plot.
-            height (float): Height to plot.
-            **kwargs: Additional keyword arguments for plotting.
-        """
-        ifreq = np.nonzero(self.fc == freq)[0][0]
-        iheight = np.nonzero(self.heights == height)[0][0]
-        if ifreq is None:
-            print("frequence was not calculated.")
-            return
-        if iheight is None:
-            print("receiver's height was not calculated.")
-            return
-        plt.plot(self.x, self.receiver3octave[:, iheight, ifreq],**kwargs)
 
     def compute3octave(self, fc: list = None, Nfc: list = None):
         """Computes the third-octave frequency average $\Delta L$. 
@@ -271,45 +254,23 @@ class PeResults:
         if (fc is None) or (Nfc is None):
             fc = [50, 63, 80, 100, 125, 160, 200, 250, 315, 400, 500, 630, 800, 1000]
             Nfc = [1,  1,  1,   1,   1,  1,   2,   2,   3,   4,   4,   4,   5,  5]
+            logger.info("set 3rd octave frequency to %s"%fc)
         freq = computeThirdOctaveFrequencies(fc, Nfc)
         if not np.all(freq == self.frequencies):
-            print("central frequencies are not the same")
+            logger.warning("Central frequencies are not the same")
             return
         self.fc = np.array(fc)
         self.Nfc = np.array(Nfc)
         if self.deltaL is not None:
-            self.deltaL3octave = np.zeros((len(self.x), self.deltaL.shape[1], len(fc)))
-        if self.receiver is not None:
-            self.receiver3octave = np.zeros((len(self.x), len(self.heights), len(fc)))
+            self.deltaL3octave = np.zeros((self.deltaL.shape[0], self.deltaL.shape[1], len(fc)))
         for ifc in range(len(fc)):
-            if self.deltaL is not None:
-                self.deltaL3octave[:, :, ifc] = 10 * np.log10(
-                np.sum(10** (self.deltaL[:,:,
-                            int(np.sum(self.Nfc[0:ifc])) : np.sum(
-                                self.Nfc[0 : ifc + 1]),]/10),2,)/Nfc[ifc])
-            if self.receiver is not None:
-                self.receiver3octave[:, :, ifc] = 10 * np.log10(
-                        np.sum(10** (self.receiver[:, :,
-                                                   int(np.sum(self.Nfc[0:ifc])) : np.sum(
-                                                       self.Nfc[0 : ifc + 1]),]/10),2,)/Nfc[ifc])
+            self.deltaL3octave[:, :, ifc] = 10 * np.log10(
+            np.sum(10**(self.deltaL[:,:, int(np.sum(self.Nfc[0:ifc])) : np.sum(self.Nfc[0 : ifc + 1]),]/10),2,)/Nfc[ifc])
 
-    def plotLineOaspl(self, height: float):
-        """Plots the OASPL along a line at a given height.
+        self.deltaL = self.deltaL3octave
+        self.frequencies = fc
+        self.THIRD = True
 
-        Args:
-            height (float): Height to plot.
-        """
-        iheight = np.argmin(abs(self.heights - height))
-        SPL, SPL_A, OASPL, OASPL_A = computeSPLLine(
-            np.squeeze(self.receiver3octave[iheight, :, :]),
-            np.squeeze(self.x),
-            np.squeeze(self.heights[iheight] + self.h),
-            self.fc,
-            self.tau,
-            self.height,
-            c0=343,
-        )
-        plt.plot(self.x, OASPL_A)
 
     def plotFlowSide(self, fname: str, cmap: str = "RdYlBu_r", xstep: int = 1, zstep: int = 1):
         """Plots the side view of the flow field from a given H5 file.

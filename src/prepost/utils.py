@@ -1,5 +1,4 @@
 import numpy as np
-import tikzplotlib
 import os
 import scipy.spatial.qhull as qhull
 import itertools
@@ -106,7 +105,7 @@ def atm_absorption(T0, p0, rh, f):
     #         alpha - attenuation of sound for input parameters in dB/m
     #         T0 - temperature in K
     #         p0 - static pressure in pascal
-    #         rh - relative humidity en #
+    #         rh - relative humidity en %
     #         f - frequency of sound (may be a vector)
     #
     #
@@ -210,113 +209,10 @@ def integrateThirdOctave(frequencies, s):
     return (one_third_freq_preferred, bands)
 
 
-def save_figure(filepath: str = None, fig='gcf', clean: bool = True):
-    # plt.savefig(filepath) 
-    from matplotlib.lines import Line2D
-    from matplotlib.legend import Legend
-    Line2D._us_dashSeq = property(lambda self: self._dash_pattern[1])
-    Line2D._us_dashOffset = property(lambda self: self._dash_pattern[0])
-    Legend._ncol = property(lambda self: self._ncols)
+def discretize_rotor(hub_height: float, rotor_diameter: float, nb_source_heights: int):
+    dh = rotor_diameter/nb_source_heights
+    hmin = hub_height - rotor_diameter/2 + dh/2
+    hmax = hub_height + rotor_diameter/2 
+    heights = np.arange(hmin, hmax, dh)
+    return np.rint(heights).astype(int)
 
-    if clean:
-        tikzplotlib.clean_figure()
-
-    isExist = os.path.exists(os.path.dirname(filepath))
-    if not isExist:
-        os.makedirs(os.path.dirname(filepath))
-    tikzplotlib.save(filepath=filepath, figure=fig,
-                     wrap=False,
-                     add_axis_environment=True,
-                     tex_relative_path_to_data='\\figpath',
-                     dpi=300,
-                     externalize_tables=True,
-                     override_externals=True,
-                     extra_axis_parameters={
-                         # 'axis background/.style={fill=gray!60}',
-                         'xtick distance= \\xtick',
-                         'ytick distance = \\ytick',
-                         'colorbar=\\colorb',
-                         'colorbar style ={title=\\clegend,at={(1.02,1)},anchor=north west,width=0.15cm,major tick length=0.15cm,tick pos=right}',
-                         'height=\\height',
-                         'width=\\width',
-                         'tick align=outside',
-                         'xmin=\\xmin',
-                         'xmax=\\xmax',
-                         'ymin=\\ymin', 'ymax=\\ymax',
-                         'xlabel=\\xlabel',
-                         'ylabel =\\ylabel'}
-                     )
-    print(tikzplotlib.Flavors.latex.preamble())
-
-def save_simple_figure(filepath: str = None, fig='gcf', clean: bool = True):
-    # plt.savefig(filepath) 
-    from matplotlib.lines import Line2D
-    from matplotlib.legend import Legend
-    Line2D._us_dashSeq = property(lambda self: self._dash_pattern[1])
-    Line2D._us_dashOffset = property(lambda self: self._dash_pattern[0])
-    Legend._ncol = property(lambda self: self._ncols)
-    if clean:
-        tikzplotlib.clean_figure()
-
-    isExist = os.path.exists(os.path.dirname(filepath))
-    if not isExist:
-        os.makedirs(os.path.dirname(filepath))
-    tikzplotlib.save(filepath=filepath, figure=fig,
-                     wrap=False,
-                     add_axis_environment=True,
-                     tex_relative_path_to_data='\\figpath',
-                     dpi=300,
-                     externalize_tables=True,
-                     override_externals=True,
-                     extra_axis_parameters={
-                         # 'axis background/.style={fill=gray!60}',
-                         'height=\\height',
-                         'width=\\width',
-                         "axis on top",
-                         'colorbar style ={title=\\clegend,at={(1.02,1)},anchor=north west,width=0.15cm,major tick length=0.15cm,tick pos=right}',
-                         }
-                     )
-    print(tikzplotlib.Flavors.latex.preamble())
-
-if __name__ == "__main__":
-
-    window = cos_window(20, 10)
-
-    itrans = [0, 13, 20, 25, 30]
-    nsamples_tot = 30
-    coef = [1, 2, 3, 4, 5]
-    overlap = 3
-
-    it = itrans[0]
-
-    final = np.zeros((30,))
-
-    for ii in range(len(itrans)-1):
-        deltai = itrans[ii+1] - itrans[ii]
-        i0 = it - overlap
-        iend = it + overlap + deltai
-        indices = np.arange(i0, iend, 1) % nsamples_tot
-        final[indices] = coef[it, None]
-
-    plt.plot(final)
-    plt.show()
-
-    quit()
-
-    test0 = np.zeros((30,))
-    test1 = np.zeros((30,))
-    test2 = np.zeros((30,))
-
-    test2[:20] += window**2
-    test0[:20] += window**2
-    test2[10:] += window**2
-    test1[10:] += window**2
-
-    plt.plot(window)
-    print(window)
-
-    plt.figure()
-    plt.plot(test0)
-    plt.plot(test1)
-    plt.plot(test2)
-    plt.show()

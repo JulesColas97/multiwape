@@ -1,7 +1,7 @@
 $input
 ! general parameters 
 !------------------------------------------------------------------------------
-case_name='multiHill'
+case_name='gtpeHill'
 c0=343
 rho0=1.2
 gamma0=1.4
@@ -31,8 +31,8 @@ source_height=50
 ! for sound propagation in moving media. 
 ! The Journal of the Acoustical Society of America 155,
 ! 1086–1102. https://doi.org/10.1121/10.0024460
-pe_model=0
-multi_domain=.true. 
+pe_model=5
+multi_domain=.false. 
 domain_step=10
 
 ! Numerical parameters 

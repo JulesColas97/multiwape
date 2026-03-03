@@ -62,7 +62,6 @@ plotly==6.5.0
 pooch==1.8.2
 pox==0.3.6
 ppft==1.7.7
--e git+https://ifpen-gitlab.appcollaboratif.fr/windfarm-noise/test-project.git@f01b1695f8d653a9c3c49fca158969276c36ad5e#egg=prepost&subdirectory=code
 pycparser==2.23
 pydoc-markdown==4.8.2
 pyerfa==2.0.1.5
@@ -87,7 +86,6 @@ shapely==2.1.2
 shellingham==1.5.4
 six==1.17.0
 sounddevice==0.5.2
--e git+ssh://git@gitlab.pmcs2i.ec-lyon.fr/jcolas/tikzplotlib.git@98656a01b201024053161206f810a34b5677ed3a#egg=tikzplotlib
 tomli==2.4.0
 tomli_w==1.2.0
 tqdm==4.67.1
