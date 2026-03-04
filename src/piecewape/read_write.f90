@@ -406,7 +406,7 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
         stop 
     end if 
 
-    if ((pe_model/=5 .or. .not. multi_domain) .and. (simu%hh/=0 .or. external_terrain)) then 
+    if (.not.(pe_model==5 .or. multi_domain) .and. (simu%hh/=0 .or. external_terrain)) then 
         print*, "warning you added terrain elevation but without using the GTPE model or multi domain"
         print*, "terrain elevation set to 0.0 every where"
         hill_height = 0 
@@ -505,6 +505,7 @@ subroutine write_side2(case_name,tau,freq,sol,mesh)
     if (allocated(mesh%Lxc)) then 
         call  write_1Darray(mesh%Lxc,mesh%ndomain,'Lxc',group_id)
         call  write_1Darray(mesh%Lzc,mesh%ndomain,'Lzc',group_id)
+        call  write_1Darray(mesh%ac,mesh%ndomain,'ac',group_id)
     endif 
     nx = size(sol%deltaL_side,1)
     ny = size(sol%deltaL_side,2)

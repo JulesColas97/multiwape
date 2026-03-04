@@ -115,7 +115,7 @@ contains
             z0 = -(mesh%x_grid(1,:,ii)-xc)*sin(ac) + (mesh%z_grid(1,:,ii)-zc)*cos(ac)
 
 
-            ! sol%phi(:,:,idom) = sol%phi(:,:,idom) * exp(eye * freq%k0 * ((mesh%x_grid(:,:,idom)-xc)*cos(ac) + &
+            ! phi_temp(:,:) = sol%phi(:,:,idom) * exp(eye * freq%k0 * ((mesh%x_grid(:,:,idom)-xc)*cos(ac) + &
             ! (mesh%z_grid(:,:,idom)-zc)*sin(ac)))
             ! do kk = 1,mesh%nzmax
             !     phi_temp(:,kk) = sol%phi(:,kk,idom) * exp(eye * freq%k0 * mesh%x)
@@ -126,13 +126,15 @@ contains
             !     0.0, 0.0, dom%dx, dom%dz, x0, z0, phi0_temp)
             call bilinear_interp(sol%phi(:,:,idom), &
                 0.0, 0.0, dom%dx, dom%dz, x0, z0, phi0_temp)
-            !
+
+
             ! call spline2D_interp(sol%phi(:,:,idom), mesh%x, mesh%z, x0, z0, phi0_temp) 
+            ! call spline2D_interp(phi_temp(:,:), mesh%x, mesh%z, x0, z0, phi0_temp) 
 
             do kk=1,mesh%nzmax
             if (.not. ieee_is_nan(real(phi0_temp(kk)))) then
-                phi0(kk,ii) =  phi0_temp(kk) * exp(eye * freq%k0 * x0(kk))
-                ! phi0(kk,ii) =  phi0_temp(kk) * exp(- eye * freq%k0 * x0(1))
+                phi0(kk,ii) =  phi0_temp(kk)  * exp(eye * freq%k0 * x0(kk))
+                ! phi0(kk,ii) =  phi0_temp(kk) ! * exp(- eye * freq%k0 * x0(1))
             endif 
             end do 
         endif
@@ -143,25 +145,23 @@ contains
         if (output%side) then
             x_coarse_grid_rot = (mesh%x_coarse_grid-xc)*cos(ac) + (mesh%z_coarse_grid-zc)*sin(ac)
             z_coarse_grid_rot = -(mesh%x_coarse_grid-xc)*sin(ac) +(mesh%z_coarse_grid-zc)*cos(ac)
-            ! x_coarse_grid_rot = mesh%x_coarse_grid
-            ! z_coarse_grid_rot = mesh%z_coarse_grid
-            ! call bilinear_interp(sol%p_over_p0(:,:,idom), 0.0, 0.0, dom%dx, dom%dz, &
+            call bilinear_interp(sol%p_over_p0(1:nx,1:nz,idom), 0.0, 0.0, dom%dx, dom%dz, &
+            x_coarse_grid_rot, z_coarse_grid_rot, sol%deltaL_side)
+            ! call spline2D_interp(sol%p_over_p0(1:nx,1:nz,idom), mesh%x, mesh%z, &
             !     x_coarse_grid_rot, z_coarse_grid_rot, sol%deltaL_side)
-            call spline2D_interp(sol%p_over_p0(:,:,idom), mesh%x, mesh%z, &
-                x_coarse_grid_rot, z_coarse_grid_rot, sol%deltaL_side)
         end if
             x_rec_grid_rot = (mesh%x_rec_grid-xc)*cos(ac) + (mesh%z_rec_grid-zc)*sin(ac)
             z_rec_grid_rot = -(mesh%x_rec_grid-xc)*sin(ac) +(mesh%z_rec_grid-zc)*cos(ac)
-            call bilinear_interp(sol%p_over_p0(:,:,idom), 0.0, 0.0, dom%dx, dom%dz, &
+            call bilinear_interp(sol%p_over_p0(1:nx,1:nz,idom), 0.0, 0.0, dom%dx, dom%dz, &
                 x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
+            ! call spline2D_interp(sol%p_over_p0(1:nx,1:nz,idom), mesh%x(1:nx), mesh%z(1:nz), &
+            !     x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
         enddo
 
         if (output%side) then
         sol%deltaL_side = 20*log10(max(sol%deltaL_side, 1e-10))
         endif 
         sol%deltaL_rec = 20*log10(max(sol%deltaL_rec, 1e-10))
-
-
 
         deallocate(phi0)
         ! deallocate(sol%phi)

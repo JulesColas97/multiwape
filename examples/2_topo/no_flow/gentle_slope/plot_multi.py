@@ -88,7 +88,7 @@ for ii in range(x_grid.shape[-1]):
 plt.plot(x,h,'k')
 # plt.xlim(0,150)
 plt.xlim(0,400)
-plt.ylim(0,200)
+plt.ylim(0,300)
 # plt.ylim(0,100)
 plt.gca().set_aspect('equal', adjustable='box')
 plt.show()

@@ -1,7 +1,7 @@
 $input
 ! general parameters 
 !------------------------------------------------------------------------------
-case_name='gtpeHill'
+case_name='multiHill'
 c0=343
 rho0=1.2
 gamma0=1.4
@@ -19,7 +19,7 @@ Lx1=1000.0
 Lx2=500.0
 Ly1=1000.0
 Ly2=1000.0
-Lz=300
+Lz=150
 source_height=50
 
 
@@ -31,9 +31,9 @@ source_height=50
 ! for sound propagation in moving media. 
 ! The Journal of the Acoustical Society of America 155,
 ! 1086–1102. https://doi.org/10.1121/10.0024460
-pe_model=5
-multi_domain=.false. 
-domain_step=10
+pe_model=0
+multi_domain=.true. 
+domain_step=5
 
 ! Numerical parameters 
 !------------------------------------------------------------------------------
@@ -75,11 +75,10 @@ Xs_terrain=0
 Ys_terrain=500
 
 ! if .true. log profile with z0=0.002
-gaussian_hill=.false.
-hill_length = 100
-hill_pos = 150
-hill_height = 30
-
+gaussian_hill=.true.
+hill_length = 200.0
+hill_pos = 300.0
+hill_height = 50.0
 
 
 ! Set output paramaters 

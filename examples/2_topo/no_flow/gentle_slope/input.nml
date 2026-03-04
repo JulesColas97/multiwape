@@ -19,7 +19,7 @@ Lx1=500.0
 Lx2=500.0
 Ly1=1000.0
 Ly2=1000.0
-Lz=300
+Lz=150
 source_height=50
 
 
@@ -33,11 +33,11 @@ source_height=50
 ! 1086–1102. https://doi.org/10.1121/10.0024460
 pe_model=0
 multi_domain=.true. 
-domain_step=200
+domain_step=20
 
 ! Numerical parameters 
 !------------------------------------------------------------------------------
-cfl=0.01
+cfl=0.1
 ! PML
 pml_size=30
 pml_param=50000.0

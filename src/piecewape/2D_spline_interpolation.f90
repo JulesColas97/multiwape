@@ -105,20 +105,25 @@ contains
         !         Declaration of locale variabales used for the interpolation
         !-------------------------------------------------------------------------------
         integer,parameter :: kx=3, ky=3 , iknot=0
-        real, allocatable, dimension(:) :: tx,ty
-        real,allocatable, dimension (:,:) :: fKnot
-        real, allocatable,  dimension (:) :: f2i, f2r
+        real, allocatable, dimension(:) :: txi,tyi, txr, tyr
+        real,allocatable, dimension (:,:) :: fKnoti, fKnotr
+        ! real, allocatable,  dimension (:) :: f2i, f2r
+        real :: f2i, f2r
 
         real,dimension(ky) :: w1
         real,dimension(3*max(kx,ky)) :: w2
+        real,parameter ::  eps = 1.0e-12
         integer :: inbvx,inbvy,iloy, idx,idy, iflag
 
 
-        if (.not. allocated(f2i)) allocate(f2i(n_pts))
-        if (.not. allocated(f2r)) allocate(f2r(n_pts))
-        allocate(tx(nx+kx))
-        allocate(ty(ny+ky))
-        allocate(fKnot(nx,ny))
+        ! if (.not. allocated(f2i)) allocate(f2i(n_pts))
+        ! if (.not. allocated(f2r)) allocate(f2r(n_pts))
+        allocate(txi(nx+kx))
+        allocate(tyi(ny+ky))
+        allocate(fKnoti(nx,ny))
+        allocate(txr(nx+kx))
+        allocate(tyr(ny+ky))
+        allocate(fKnotr(nx,ny))
 
         !have to set these before the first evaluate call:
         inbvx = 1
@@ -128,46 +133,31 @@ contains
         idy = 0
         ! create knots for interpolation
         call db2ink(x1,nx,y1,ny,real(values), &
-            & kx,ky,iknot,tx(:),ty(:),fKnot,iflag)
-
-        ! loop over the 2D points of the domain
-        do ii = 1,n_pts
-        ! interpolation of c
-        if (x1(1)<x2(ii) .and. x2(ii)<x1(nx) &
-            .and. y1(1)<y2(ii)  .and. y2(ii)<y1(ny)) then 
-            call db2val(x2(ii),y2(ii),idx,idy,&
-                tx(:),ty(:),nx,ny,kx,ky,&
-                fKnot,f2r(ii) ,iflag,&
-                inbvy,inbvy,iloy,&
-                w1(:),w2(:),.true.)
-        endif 
-        enddo
-
-        inbvx = 1
-        inbvy = 1
-        iloy  = 1
-        idx = 0
-        idy = 0
+            & kx,ky,iknot,txr(:),tyr(:),fKnotr,iflag)
+        
         ! create knots for interpolation
         call db2ink(x1,nx,y1,ny,aimag(values), &
-            & kx,ky,iknot,tx(:),ty(:),fKnot,iflag)
+            & kx,ky,iknot,txi(:),tyi(:),fKnoti,iflag)
 
         ! loop over the 2D points of the domain
         do ii = 1,n_pts
-        ! interpolation of c
-        if (x1(1)<x2(ii) .and. x2(ii)<x1(nx) &
-            .and. y1(1)<y2(ii)  .and. y2(ii)<y1(ny)) then 
+            if (x2(ii)<(x1(1)-eps) .or. x2(ii)>(x1(nx)+eps) &
+                .or. y2(ii)<(y1(1)-eps)  .or. y2(ii)>(y1(ny)+eps)) then 
+                cycle
+            endif
             call db2val(x2(ii),y2(ii),idx,idy,&
-                tx(:),ty(:),nx,ny,kx,ky,&
-                fKnot,f2i(ii) ,iflag,&
+                txr(:),tyr(:),nx,ny,kx,ky,&
+                fKnotr,f2r,iflag,&
                 inbvy,inbvy,iloy,&
                 w1(:),w2(:),.true.)
-        endif 
-        enddo
+            call db2val(x2(ii),y2(ii),idx,idy,&
+                txi(:),tyi(:),nx,ny,kx,ky,&
+                fKnoti,f2i,iflag,&
+                inbvy,inbvy,iloy,&
+                w1(:),w2(:),.true.)
 
-        res = cmplx(f2r, f2i)
-        deallocate(f2r)
-        deallocate(f2i)
+            res(ii) = cmplx(f2r, f2i)
+        enddo
     end subroutine
 
 end module interp_2D_spline

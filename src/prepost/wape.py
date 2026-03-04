@@ -127,6 +127,7 @@ class PeResults:
         plt.pcolormesh(
             self.x_grid, self.z_grid, self.deltaL[:, :, ifreq], cmap=cmap, shading="gouraud"
         )
+        plt.plot(self.x, self.h,'k')
 
 
 

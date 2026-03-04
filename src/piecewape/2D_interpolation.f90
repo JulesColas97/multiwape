@@ -113,7 +113,112 @@ contains
         end do
     end subroutine
 
-
+    ! bi cubic interpolation
+!     subroutine interp_core_complex(values, nx, ny, x_min, y_min, dx, dy, x, y, n_pts, res)
+!     integer, intent(in) :: nx, ny, n_pts
+!     real, intent(in) :: x_min, y_min, dx, dy
+!     complex, intent(in) :: values(nx, ny)
+!     real, intent(in) :: x(n_pts), y(n_pts)
+!     complex, intent(out) :: res(n_pts)
+!
+!     integer :: i, j, k, ix, iy
+!     real :: x_rel, y_rel, fx, fy
+!     real :: wx(4), wy(4) ! 4x4 stencil for smoother results
+!
+!     do i = 1, n_pts
+!         x_rel = (x(i) - x_min) / dx
+!         y_rel = (y(i) - y_min) / dy
+!
+!         ! Get the "left-most" index of the 4-point block
+!         ix = floor(x_rel) 
+!         iy = floor(y_rel)
+!
+!         ! Check boundaries for 4x4 (needs nodes: ix-1, ix, ix+1, ix+2)
+!         if (ix < 2 .or. ix > nx-2 .or. iy < 2 .or. iy > ny-2) then
+!             cycle
+!         end if
+!
+!         ! Distance from the node 'ix'
+!         fx = x_rel - real(ix)
+!         fy = y_rel - real(iy)
+!
+!         ! Catmull-Rom Cubic Weights (Smoother than Lagrange)
+!         ! These reduce the "ringing" (oscillations) significantly
+!         wx(1) = -0.5*fx + fx**2 - 0.5*fx**3
+!         wx(2) = 1.0 - 2.5*fx**2 + 1.5*fx**3
+!         wx(3) = 0.5*fx + 2.0*fx**2 - 1.5*fx**3
+!         wx(4) = -0.5*fx**2 + 0.5*fx**3
+!
+!         wy(1) = -0.5*fy + fy**2 - 0.5*fy**3
+!         wy(2) = 1.0 - 2.5*fy**2 + 1.5*fy**3
+!         wy(3) = 0.5*fy + 2.0*fy**2 - 1.5*fy**3
+!         wy(4) = -0.5*fy**2 + 0.5*fy**3
+!
+!         res(i) = 0.0
+!         do k = 1, 4
+!             do j = 1, 4
+!                 res(i) = res(i) + wx(j) * wy(k) * values(ix + j - 2, iy + k - 2)
+!             end do
+!         end do
+!     end do
+! end subroutine
+!
+! subroutine interp_core_complex(values, nx, ny, x_min, y_min, dx, dy, x, y, n_pts, res)
+!     integer, intent(in) :: nx, ny, n_pts
+!     real, intent(in) :: x_min, y_min, dx, dy
+!     complex, intent(in) :: values(nx, ny)
+!     real, intent(in) :: x(n_pts), y(n_pts)
+!     complex, intent(out) :: res(n_pts)
+!
+!     integer :: i, j, k, ix, iy
+!     real :: x_rel, y_rel, fx, fy
+!     real :: wx(4), wy(4)
+!     real, parameter :: one_sixth = 1.0 / 6.0
+!
+!     do i = 1, n_pts
+!         x_rel = (x(i) - x_min) / dx
+!         y_rel = (y(i) - y_min) / dy
+!
+!         ! ix is the index of the grid point to the immediate left of the target x
+!         ix = floor(x_rel) + 1
+!         iy = floor(y_rel) + 1
+!
+!         ! Boundary check for a 4x4 stencil: 
+!         ! We need to access (ix-1) through (ix+2).
+!         ! So ix-1 >= 1  =>  ix >= 2
+!         ! And ix+2 <= nx =>  ix <= nx-2
+!         if (ix < 2 .or. ix > nx - 2 .or. iy < 2 .or. iy > ny - 2) then
+!             ! res(i) = (0.0, 0.0)
+!             cycle
+!         end if
+!
+!         ! fx is the distance from the node 'ix' (ranges 0 to 1)
+!         fx = x_rel - floor(x_rel)
+!         fy = y_rel - floor(y_rel)
+!
+!         ! Cubic B-Spline Weights
+!         wx(1) = one_sixth * (1.0 - fx)**3
+!         wx(2) = one_sixth * (3.0*fx**3 - 6.0*fx**2 + 4.0)
+!         wx(3) = one_sixth * (-3.0*fx**3 + 3.0*fx**2 + 3.0*fx + 1.0)
+!         wx(4) = one_sixth * fx**3
+!
+!         wy(1) = one_sixth * (1.0 - fy)**3
+!         wy(2) = one_sixth * (3.0*fy**3 - 6.0*fy**2 + 4.0)
+!         wy(3) = one_sixth * (-3.0*fy**3 + 3.0*fy**2 + 3.0*fy + 1.0)
+!         wy(4) = one_sixth * fy**3
+!
+!         ! Accumulate 4x4 sum using the corrected offset
+!         res(i) = (0.0, 0.0)
+!         do k = 1, 4
+!             do j = 1, 4
+!                 ! Accessing: (ix-1, iy-1), (ix, iy), (ix+1, iy+1), (ix+2, iy+2)
+!                 res(i) = res(i) + wx(j) * wy(k) * values(ix + j - 2, iy + k - 2)
+!             end do
+!         end do
+!     end do
+! end subroutine
+!
+!
 !     subroutine interp_core_complex(values, nx, ny, x_min, y_min, dx, dy, x, y, n_pts, res)
 !     integer, intent(in) :: nx, ny, n_pts
 !     real, intent(in) :: x_min, y_min, dx, dy
