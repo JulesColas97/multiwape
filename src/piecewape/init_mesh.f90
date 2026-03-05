@@ -210,6 +210,10 @@ contains
                 mesh%zc=0.0
             end if
 
+
+            print*, mesh%xc
+            print*, mesh%zc
+
             ! compute angle and length of each domain 
             do ii = 1, mesh%ndomain
             mesh%ac(ii) = atan((mesh%zc(ii+1) - mesh%zc(ii))/simu%domain_step)
@@ -262,8 +266,6 @@ contains
             ! end if 
             
             ! new method 
-            print*, '------------------'
-            print*,ii
              if (tan(mesh%ac(ii) - mesh%ac(ii-1))<(mesh%Lxc(ii-1)/mesh%Lzc(ii-1))) then 
                  mesh%Lzc(ii) = mesh%Lzc(ii-1)/cos(mesh%ac(ii-1) - mesh%ac(ii))
              else
@@ -342,7 +344,7 @@ contains
             do ii=1,mesh%ndomain-1
             do jj=ii+1, mesh%ndomain
             ! check if start of domain jj interect domain ii
-            if (mesh%x_grid(1,mesh%nzc(jj),jj) < max( mesh%x_grid(mesh%nxc(ii),1,ii), &
+            if (mesh%x_grid(1,mesh%nzc(jj),jj) < max(mesh%x_grid(mesh%nxc(ii),1,ii), &
                 mesh%x_grid(mesh%nxc(ii),mesh%nzc(ii),ii))) then
                 mesh%connectivity(ii,jj) = .true. 
             end if 

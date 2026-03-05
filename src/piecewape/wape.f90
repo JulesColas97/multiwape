@@ -44,6 +44,7 @@ contains
         complex                                                 :: eye = (0.0,1.0), phi_interp
         integer                                                 :: ii, kk, index, idom
         real, dimension(:,:), allocatable   :: x_coarse_grid_rot, z_coarse_grid_rot, x_rec_grid_rot, z_rec_grid_rot
+        real                                                    :: abs_source_height
 
 
         ! matrix allocation 
@@ -80,14 +81,18 @@ contains
         !totally reflective ground hard code
         if (imp%rigid .eqv. .true.) imp%beta = 0
 
-
+        ! source define from as height with respect to ground
+        ! instead of absolute height
+        abs_source_height = source_height + mesh%z_grid(1,1,1)
 
         ! solve the first domain with salomon starter
         !----------------------------------------------------------------------
         idom = 1 
         ! salomon start for a point source 
-        phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z_grid(1,:,1)-source_height))**2)* &
-            & (exp(-((freq%k0*(mesh%z_grid(1,:,1)-source_height))**2)/3))
+        ! phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z_grid(1,:,1)-(source_height+mesh%z_grid(1,1,1))))**2)* &
+        !     & (exp(-((freq%k0*(mesh%z_grid(1,:,1)-(source_height+mesh%z_grid(1,1,1))))**2)/3))
+        phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z_grid(1,:,1)-abs_source_height))**2)* &
+            & (exp(-((freq%k0*(mesh%z_grid(1,:,1)-abs_source_height))**2)/3))
 
         ! loop over the domain 
         !----------------------------------------------------------------------
@@ -101,7 +106,7 @@ contains
             f, freq%k0, imp%beta, var0%c,  &
             pe_model,  flow2D%h10(:,1:nz,idom), flow2D%h12(:,1:nz,idom), flow2D%h20(:,1:nz,idom), &
             flow2D%h22(:,1:nz,idom), flow2D%m(:,1:nz,idom), output%nbout, pml, dom%dx, dom%dz,  &
-            mesh%x_grid(1:nx,1:nz,idom), mesh%z_grid(1:nx,1:nz,idom),source_height)
+            mesh%x_grid(1:nx,1:nz,idom), mesh%z_grid(1:nx,1:nz,idom),abs_source_height)
 
         ! sol%phi(:,:,idom) = sol%phi(:,:,idom) * exp(eye * freq%k0 * ((mesh%x_grid(:,:,idom)-xc)*cos(ac) + &
         ! (mesh%z_grid(:,:,idom)-zc)*sin(ac)))
