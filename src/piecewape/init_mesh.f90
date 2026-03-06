@@ -35,6 +35,7 @@ contains
 
         integer                                                 :: ii
         real                                                    :: pi = 3.141592653589793, tau_rad
+        real                                                    :: z_min, z_max
 
         ! conversion in rad
         tau_rad = tau*pi/180
@@ -93,15 +94,21 @@ contains
         ! create Z vector 
         ! ---------------------------------------------------------------------
         ! add heigh of the terrain (warning if terrain goes bellow zero this is not accounted for)
-        if (simu%multi_domain) then 
-            dom%Lz_coarse = simu%Lz + maxval(mesh%h_coarse)
-        else
-            dom%Lz_coarse = simu%Lz
-        end if 
-        dom%nz_coarse =  floor(dom%Lz_coarse/output%dout)
+        z_min = minval(mesh%h_coarse)
+        z_max = maxval(mesh%h_coarse) +simu%Lz
+        
+        dom%Lz_coarse = z_max - z_min
+        ! simu%Lz + maxval(mesh%h_coarse)
+        ! if (simu%multi_domain) then 
+        !     dom%Lz_coarse = simu%Lz + maxval(mesh%h_coarse)
+        ! else
+        !     dom%Lz_coarse = simu%Lz
+        ! end if 
+
+        dom%nz_coarse =  floor(dom%Lz_coarse/output%dout) + 1
         allocate(mesh%z_coarse(dom%nz_coarse))
         do ii = 1, dom%nz_coarse
-            mesh%z_coarse(ii) = output%dout*(ii-1)
+            mesh%z_coarse(ii) = output%dout*(ii-1) + z_min
         enddo
 
         ! Create coarse mesh for Side interpolation
@@ -225,7 +232,7 @@ contains
             ! correction of domain length for overlapping
             ! see thesis from arthur guibard 
             ii=1
-            mesh%Lzc(ii) = dom%Lz - mesh%zc(ii)
+            mesh%Lzc(ii) = dom%Lz ! - mesh%zc(ii)
             if (mesh%ac(ii+1)<mesh%ac(ii)) then 
                 mesh%Lxc(ii) = mesh%Lxc(ii) + tan(mesh%ac(ii) - mesh%ac(ii+1))*mesh%Lzc(ii)
             end if 

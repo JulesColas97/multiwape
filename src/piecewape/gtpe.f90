@@ -58,6 +58,7 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
     complex                                                 :: Q_CL,T_CL,R_CL,S_CL,U_CL
     complex                                                 :: phi_abarre
     complex,allocatable,dimension(:)                        :: phi_a,phi_b
+    real :: abs_source_height
 
     real, allocatable, dimension(:)                         :: intermediate1
     complex                                                 ::  one_2ik0, intermediate2, intermediate3
@@ -163,8 +164,9 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
 
     ! sol%phi = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(z_a-src%pos_z))**2)* &
     !           exp(-(1./3.)*(freq%k0*(z_a-src%pos_z))**2)
-    phi_b = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(z_a-source_height))**2)* &
-              exp(-(1./3.)*(freq%k0*(z_a-source_height))**2)
+    abs_source_height = source_height + z_a(1)
+    phi_b = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(z_a-abs_source_height))**2)* &
+              exp(-(1./3.)*(freq%k0*(z_a-abs_source_height))**2)
     phi_abarre = 0.
 
     ! print*, flow2D%epsilon_eff
@@ -332,7 +334,7 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
 
       !<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         ! Compute delta L
-        sol%p_over_p0(:,1,1) =abs(sqrt(mesh%x(kk)**2+(z_b-source_height)**2)*phi_b(:)/sqrt(mesh%x(kk))*exp(eye*freq%k0*mesh%x(kk)))
+        sol%p_over_p0(:,1,1) =abs(sqrt(mesh%x(kk)**2+(z_b-abs_source_height)**2)*phi_b(:)/sqrt(mesh%x(kk))*exp(eye*freq%k0*mesh%x(kk)))
         zb_coarse = (mesh%z_coarse*(dom%Lz_coarse-h_b)/dom%Lz_coarse)+h_b
 
         ! print *, sol%p_over_p0(10)
