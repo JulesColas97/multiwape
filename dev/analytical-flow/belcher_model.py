@@ -1,4 +1,5 @@
 import numpy as np
+from scipy.interpolate import RegularGridInterpolator, LinearNDInterpolator
 import matplotlib.pyplot as plt
 
 def belcher_model(x_terrain, h_terrain, z_grid, kappa=0.4, z0=0.01):
@@ -51,17 +52,44 @@ def belcher_model(x_terrain, h_terrain, z_grid, kappa=0.4, z0=0.01):
         delta_s_hat = h_hat * transfer_func * asymmetry_factor
         
         # Inverse FFT to return to spatial domain
-        delta_s_x[i,:] = np.real(np.fft.ifft(delta_s_hat))
+        delta_s_x[i,:] = np.real(np.fft.ifft(delta_s_hat))[pad_y:-pad_y, pad_x:-pad_x]
         
     return delta_s_x 
 
+
+def calculate_w_field(X, Z_rel, x_t, h_t, U_field):
+    """
+    Computes the vertical velocity component W.
+    Z_rel: Height above local ground.
+    """
+    # 1. Calculate the local slope dh/dx
+    dh_dx = np.gradient(h_t, x_t)
+    
+    # 2. Map slope to the 2D grid
+    slope_grid = np.interp(X, x_t, dh_dx)
+    
+    # Characteristic Scale: Hill Length L
+    # Estimated as the effective half-width of the largest feature
+    L_domain = x_t[-1] - x_t[0]
+    L_eff = L_domain / 10 
+    
+    # 3. Apply the decay function
+    # Note: 2*pi/L is the theoretical decay for a periodic ridge
+    decay = np.exp(-2 * np.pi * Z_rel / L_eff)
+    
+    # 4. W = U * slope * decay
+    W_field = U_field * slope_grid * decay
+    
+    return W_field
+
 # --- Example Usage ---
 if __name__ == "__main__":
-    x = np.linspace(-500, 500, 1024)
+    x = np.linspace(-500, 500, 504)
     # Create a steep hill where separation is likely
     h = 40 * np.exp(-(x / 60)**2) 
-    z = np.linspace(1, 200, 500)
+    z = np.linspace(1, 200, 200)
     X, Z = np.meshgrid(x, z,indexing="ij")
+    # Z_abs = Z + h
     
     
     z0=0.1; u_star=0.4; kappa=0.4
@@ -71,15 +99,49 @@ if __name__ == "__main__":
     alpha = 0.2
     U_base = uref * (Z/zref)**alpha
     delta_s_x = belcher_model(x, h, z)
-    U_field = U_base * (1 + delta_s_x)
+    U_field = U_base * (1 + delta_s_x.T)
+
+    W_field = calculate_w_field(X, Z, x, h, U_field)
     
+
+    Z_abs = Z + np.interp(X, x, h)
+    points = np.column_stack((X.flatten(), Z_abs.flatten()))
+    # interpoland = RegularGridInterpolator((X,Z_abs),U_field)
+    interpoland = LinearNDInterpolator(points,U_field.flatten())
+    U_interp  = interpoland((X,Z))
+
+
     
     # Visualization
     plt.figure(figsize=(12, 6))
     # Interpolate terrain for absolute plotting height
-    Z_abs = Z + np.interp(X, x, h)
     # cp = plt.contourf(X, Z_abs, U_field, levels=20, cmap='Spectral_r')
     cp = plt.pcolormesh(X, Z_abs, U_field,  cmap='coolwarm')
+    plt.fill_between(x, 0, h, color='dimgray', alpha=0.9)
+    plt.colorbar(cp, label='Wind Speed [m/s]')
+    plt.title("Belcher Model Implementation: Asymmetric 'Separated Sheltering' Flow")
+    plt.xlabel("Distance [m]")
+    plt.ylabel("Height [m]")
+    plt.ylim(0, 200)
+    plt.gca().set_aspect("equal")
+    
+    plt.figure(figsize=(12, 6))
+    # Interpolate terrain for absolute plotting height
+    # cp = plt.contourf(X, Z_abs, U_field, levels=20, cmap='Spectral_r')
+    cp = plt.pcolormesh(X, Z, U_interp,  cmap='coolwarm')
+    # plt.fill_between(x, 0, h, color='dimgray', alpha=0.9)
+    plt.colorbar(cp, label='Wind Speed [m/s]')
+    plt.title("Belcher Model Implementation: Asymmetric 'Separated Sheltering' Flow")
+    plt.xlabel("Distance [m]")
+    plt.ylabel("Height [m]")
+    plt.ylim(0, 200)
+    plt.gca().set_aspect("equal")
+    
+    # Visualization
+    plt.figure(figsize=(12, 6))
+    # Interpolate terrain for absolute plotting height
+    # cp = plt.contourf(X, Z_abs, U_field, levels=20, cmap='Spectral_r')
+    cp = plt.pcolormesh(X, Z_abs, W_field,  cmap='coolwarm')
     plt.fill_between(x, 0, h, color='dimgray', alpha=0.9)
     plt.colorbar(cp, label='Wind Speed [m/s]')
     plt.title("Belcher Model Implementation: Asymmetric 'Separated Sheltering' Flow")

@@ -1,6 +1,8 @@
 import numpy as np 
+from scipy.interpolate import LinearNDInterpolator
 import matplotlib.pyplot as plt
-from belcher_model import belcher_model
+from scipy.integrate import odeint
+from belcher_model import belcher_model, calculate_w_field
 
 
 def compute_turbine_wake(X, Y, Z, turbine_pos, D, Ct, U_base, TI=0.1, terrain_slope=0.0):
@@ -63,15 +65,70 @@ def compute_turbine_wake(X, Y, Z, turbine_pos, D, Ct, U_base, TI=0.1, terrain_sl
     
     return deficit
 
+def compute_streamline(x_grid, z_grid, U_field, W_field, x_start, z_start):
+    """
+    Integrates the background flow velocity field to find the streamline
+    starting from the turbine hub (x_start, z_start).
+    """
+    from scipy.interpolate import RegularGridInterpolator
+    
+    # Create interpolators for u and w components
+    u_interp = RegularGridInterpolator((x_grid, z_grid), U_field, bounds_error=False, fill_value=None)
+    w_interp = RegularGridInterpolator((x_grid, z_grid), W_field, bounds_error=False, fill_value=None)
+    
+    def dz_dx(z, x):
+        u = u_interp((x, z))
+        w = w_interp((x, z))
+        return w / u if u > 1e-3 else 0
+
+    # Solve for z_trajectory across the domain
+    x_eval = x_grid[x_grid >= x_start]
+    z_traj = odeint(dz_dx, z_start, x_eval).flatten()
+    
+    return x_eval, z_traj
+
+def xu_2024_wake_model(X, Z, U_base, W_base, turbine_pos,  D, Ct, TI):
+    """
+    Implements the 3DJG-CT model where the wake center follows the streamline.
+    """
+    # 1. Integrate the streamline trajectory starting from the hub
+    
+    x_turb, y_turb, z_hub = turbine_pos
+    
+    x_line, z_line = compute_streamline(X[:,0], Z[0,:], U_base, W_base, x_turb, z_hub)
+    
+    # Map the trajectory back to the full grid
+    z_center = np.interp(X, x_line, z_line, left=z_hub, right=z_line[-1])
+    
+    # 2. Topology Anisotropy (k*)
+    # The expansion coefficients k_y and k_z are modified by local terrain 
+    # factors as described in the paper[cite: 5, 535].
+    k_base = 0.5 * TI # Simplified baseline
+    # Xu et al. note that expansion is higher in complex terrain due to mixing[cite: 467].
+    k_star = k_base * 1.15  
+    
+    # 3. Gaussian Deficit with Streamline Center
+    dx = X - x_turb
+    dz = Z - z_center # The crucial change: Z relative to the streamline
+    
+    mask = (dx > 0)
+    epsilon = 0.25 * np.sqrt(0.5 * (1 + np.sqrt(1 - Ct)) / np.sqrt(1 - Ct))
+    sigma = k_star * dx + epsilon * D
+    
+    # Gaussian Deficit Formula [cite: 630]
+    C_x = (1 - np.sqrt(1 - np.clip(Ct / (8 * (sigma/D)**2), 0, 0.99)))
+    deficit = C_x * np.exp(-(dz**2) / (2 * sigma**2)) * mask
+    
+    return deficit, x_line, z_line
 
 
 if __name__ == "__main__":
 
-    x = np.linspace(-500,1000,1000)
-    z = np.linspace(0,400,1000)
+    x = np.linspace(-500,1000,500)
+    z = np.linspace(0,400,200)
     y = np.array([0])
 
-    X,Y,Z = np.meshgrid(x,y,z, indexing="ij")
+    X,Z = np.meshgrid(x,z, indexing="ij")
 
     turbine_pos = (0, 0, 190)
     D = 120
@@ -86,14 +143,39 @@ if __name__ == "__main__":
     h = 100 * np.exp(-((x) / 100)**2) 
 
     delta_s_x = belcher_model(x, h, z)
-    U_field = U_base   * (1 + delta_s_x[:,None,:].T)
-    print(U_field.shape)
+    U_field = U_base   * (1 + delta_s_x.T)
+    W_field = calculate_w_field(X, Z,  x, h, U_field) 
 
-    deficit = compute_turbine_wake(X, Y, Z, turbine_pos, D, Ct, U_field)
-    U_wake = U_field * (1-deficit)
+
 
     Z_abs = Z + np.interp(X, x, h)
-    plt.pcolormesh(X[:,0,:],Z_abs[:,0,:], U_wake[:,0,:], cmap="coolwarm")
+    points = np.column_stack((X.flatten(), Z_abs.flatten()))
+    # interpoland = RegularGridInterpolator((X,Z_abs),U_field)
+    interpoland = LinearNDInterpolator(points,U_field.flatten())
+    U_field  = interpoland((X,Z))
+    
+    interpoland = LinearNDInterpolator(points,W_field.flatten())
+    W_field  = interpoland((X,Z))
+
+    # deficit = compute_turbine_wake(X, Y, Z, turbine_pos, D, Ct, U_field)
+    # U_wake = U_field * (1-deficit)
+
+    deficit, x_line, z_line = xu_2024_wake_model(X, Z, U_field, W_field, turbine_pos, D, Ct, TI=0.01)
+    U_wake = U_field * (1-deficit)
+
+    # plt.pcolormesh(X[:,0,:],Z_abs[:,0,:], U_wake[:,0,:], cmap="coolwarm")
+    plt.subplot(311)
+    plt.pcolormesh(X,Z, U_field, cmap="coolwarm")
+    plt.plot(x_line, z_line,'k')
+    
+    plt.subplot(312)
+    plt.pcolormesh(X,Z, W_field, cmap="coolwarm")
+    plt.plot(x_line, z_line,'k')
+    
+    
+    plt.subplot(313)
+    plt.pcolormesh(X,Z, U_wake, cmap="coolwarm")
+    plt.plot(x_line, z_line,'k')
     plt.gca().set_aspect("equal")
     plt.show()
 
