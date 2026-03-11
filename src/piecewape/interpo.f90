@@ -207,24 +207,24 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
     deallocate(y1_new)
 end subroutine interpolate_from_2D_to_1D
 
-subroutine interpolate_from_3D_to_2D(u1, c1, x1, y1, z1, u2, c2, Xs, Ys, x2, z2, tau)
+subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
     use bspline_sub_module
 
     implicit none
     ! input variables
     !-------------------------------------------------------------------------------
     real, dimension (:,:,:),intent(in)   :: u1
-    real, dimension (:,:,:),intent(in)   :: c1
+    ! real, dimension (:,:,:),intent(in)   :: c1
     real, dimension (:), intent(in)      :: x1
     real, dimension (:), intent(in)      :: y1
     real, dimension (:), intent(in)      :: z1
 
     real,allocatable,  dimension (:,:),intent(inout)     :: u2
-    real,allocatable,  dimension (:,:),intent(inout)     :: c2
+    ! real,allocatable,  dimension (:,:),intent(inout)     :: c2
 
     real, intent(in)                        :: Xs
     real, intent(in)                        :: Ys
-    real, intent(in)                        :: tau
+    real, intent(in)                        :: theta
 
     real, dimension (:,:),intent(in)        :: x2
     real, dimension (:,:),intent(in)        :: z2
@@ -274,7 +274,7 @@ subroutine interpolate_from_3D_to_2D(u1, c1, x1, y1, z1, u2, c2, Xs, Ys, x2, z2,
     dx2 = x2(2,1) - x2(1,1)
 
     if (.not. allocated(u2)) allocate(u2(nx2,nz2))
-    if (.not. allocated(c2)) allocate(c2(nx2,nz2))
+    ! if (.not. allocated(c2)) allocate(c2(nx2,nz2))
 
     !have to set these before the first evaluate call:
     inbvx = 1
@@ -294,10 +294,10 @@ subroutine interpolate_from_3D_to_2D(u1, c1, x1, y1, z1, u2, c2, Xs, Ys, x2, z2,
     xmin = x2(1,1)
 
     ! projection of 2D plane dimension to the 3D axis
-    xmaxOverx = xmax*cos(tau)
-    xmaxOvery = xmax*sin(tau)
-    xminOverx = xmin*cos(tau + pi)
-    xminOvery = xmin*sin(tau + pi)
+    xmaxOverx = xmax*cos(theta)
+    xmaxOvery = xmax*sin(theta)
+    xminOverx = xmin*cos(theta + pi)
+    xminOvery = xmin*sin(theta + pi)
 
     ! different cases according to the size of the projection
     ! add points  at the beginning or ath end of the array
@@ -329,9 +329,9 @@ subroutine interpolate_from_3D_to_2D(u1, c1, x1, y1, z1, u2, c2, Xs, Ys, x2, z2,
 
 
     allocate(u1_new(nx1_new,ny1_new,nz1_new))
-    allocate(c1_new(nx1_new,ny1_new,nz1_new))
+    ! allocate(c1_new(nx1_new,ny1_new,nz1_new))
     allocate(uKnot(nx1_new,ny1_new,nz1_new))
-    allocate(cKnot(nx1_new,ny1_new,nz1_new))
+    ! allocate(cKnot(nx1_new,ny1_new,nz1_new))
     allocate(tx(nx1_new+kx,3))
     allocate(ty(ny1_new+ky,3))
     allocate(tz(nz1_new+kz,3))
@@ -353,45 +353,45 @@ subroutine interpolate_from_3D_to_2D(u1, c1, x1, y1, z1, u2, c2, Xs, Ys, x2, z2,
 
     ! copy of the orginal values in the new array
     u1_new(nxAddneg+1:nx1_new-nxAddPos,nyAddNeg+1:ny1_new-nyAddPos,:) = u1
-    c1_new(nxAddneg+1:nx1_new-nxAddPos,nyAddNeg+1:ny1_new-nyAddPos,:) = c1
+    ! c1_new(nxAddneg+1:nx1_new-nxAddPos,nyAddNeg+1:ny1_new-nyAddPos,:) = c1
     ! recopy of the first or last value if the domain extend further
     do ii = 1,nxAddNeg
       u1_new(ii,:,:) = u1_new(nxAddNeg,:,:)
-      c1_new(ii,:,:) = c1_new(nxAddNeg,:,:)
+      ! c1_new(ii,:,:) = c1_new(nxAddNeg,:,:)
     end do
 
     do ii = nx1_new-nxAddPos+1,nx1_new
       u1_new(ii,:,:) = u1_new(nx1_new-nxAddPos,:,:)
-      c1_new(ii,:,:) = c1_new(nx1_new-nxAddPos,:,:)
+      ! c1_new(ii,:,:) = c1_new(nx1_new-nxAddPos,:,:)
     end do
 
     do ii =1,NyAddNeg
       u1_new(:,ii,:) = u1_new(:,nyAddNeg,:)
-      c1_new(:,ii,:) = c1_new(:,nyAddNeg,:)
+      ! c1_new(:,ii,:) = c1_new(:,nyAddNeg,:)
     end do
 
     do ii = ny1_new-nyAddPos+1,ny1_new
       u1_new(:,ii,:) = u1_new(:,ny1_new-nyAddPos,:)
-      c1_new(:,ii,:) = c1_new(:,ny1_new-nyAddPos,:)
+      ! c1_new(:,ii,:) = c1_new(:,ny1_new-nyAddPos,:)
     end do
 
     ! create knots for interpolation
     call db3ink(x1_new-Xs,nx1_new,y1_new-Ys,ny1_new,z1_new,nz1_new,u1_new, &
             & kx,ky,kz,iknot,tx(:,1),ty(:,1),tz(:,1),uKnot,iflag(3,1))
-    call db3ink(x1_new-Xs,nx1_new,y1_new-Ys,ny1_new,z1_new,nz1_new,c1_new,&
-            & kx,ky,kz,iknot,tx(:,2),ty(:,2),tz(:,2),cKnot,iflag(3,2))
+    ! call db3ink(x1_new-Xs,nx1_new,y1_new-Ys,ny1_new,z1_new,nz1_new,c1_new,&
+    !         & kx,ky,kz,iknot,tx(:,2),ty(:,2),tz(:,2),cKnot,iflag(3,2))
 
     ! loop over the 2D points of the domain
     do ieta = 1,nz2
         do ixi = 1,nx2
             ! interpolation of v
-           call db3val(cos(tau)*x2(ixi,ieta),sin(tau)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idy(1),idz(1),&
-                                               tx(:,1),ty(:,1),tz(:,1),nx1_new,ny1_new,nz1_new,kx,ky,kz,&
-                                               cKnot,c2(ixi,ieta) ,iflag(1,1),&
-                                               inbvx(1),inbvy(1),inbvz(1),iloy(1),iloz(1),&
-                                               w1_3d(:,:,1),w2_3d(:,1),w3_3d(:,1),.true.)
+           ! call db3val(cos(theta)*x2(ixi,ieta),sin(theta)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idy(1),idz(1),&
+           !                                     tx(:,1),ty(:,1),tz(:,1),nx1_new,ny1_new,nz1_new,kx,ky,kz,&
+           !                                     cKnot,c2(ixi,ieta) ,iflag(1,1),&
+           !                                     inbvx(1),inbvy(1),inbvz(1),iloy(1),iloz(1),&
+           !                                     w1_3d(:,:,1),w2_3d(:,1),w3_3d(:,1),.true.)
             ! interpolation of u
-            call db3val(cos(tau)*x2(ixi,ieta),sin(tau)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idy(1),idz(1),&
+            call db3val(cos(theta)*x2(ixi,ieta),sin(theta)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idy(1),idz(1),&
                                                 tx(:,1),ty(:,1),tz(:,1),nx1_new,ny1_new,nz1_new,kx,ky,kz,&
                                                 uKnot, u2(ixi,ieta), iflag(3,1),&
                                                 inbvx(1),inbvy(1),inbvz(1),iloy(1),iloz(1),&
@@ -401,9 +401,9 @@ subroutine interpolate_from_3D_to_2D(u1, c1, x1, y1, z1, u2, c2, Xs, Ys, x2, z2,
     enddo
     
     deallocate(u1_new)
-    deallocate(c1_new)
+    ! deallocate(c1_new)
     deallocate(uKnot)
-    deallocate(cKnot)
+    ! deallocate(cKnot)
     deallocate(tx)
     deallocate(ty)
     deallocate(tz)
@@ -412,23 +412,22 @@ subroutine interpolate_from_3D_to_2D(u1, c1, x1, y1, z1, u2, c2, Xs, Ys, x2, z2,
     deallocate(z1_new)
 end subroutine interpolate_from_3D_to_2D
 
-
-subroutine interpolate_from_2D_to_2D(u1, c1, x1, z1, u2, c2, Xs, x2, z2, tau)
+subroutine interpolate_from_2D_to_2D(u1,  x1, z1, u2,  Xs, x2, z2, theta)
     use bspline_sub_module
 
     implicit none
     ! input variables
     !-------------------------------------------------------------------------------
     real, dimension (:,:),intent(in)                    :: u1
-    real, dimension (:,:),intent(in)                    :: c1
+    ! real, dimension (:,:),intent(in)                    :: c1
     real, dimension (:), intent(in)                     :: x1
     real, dimension (:), intent(in)                     :: z1
 
     real,allocatable,  dimension (:,:),intent(inout)    :: u2
-    real,allocatable,  dimension (:,:),intent(inout)    :: c2
+    ! real,allocatable,  dimension (:,:),intent(inout)    :: c2
 
     real, intent(in)                                    :: Xs
-    real, intent(in)                                    :: tau
+    real, intent(in)                                    :: theta
 
     real, dimension (:,:),intent(in)                    :: x2
     real, dimension (:,:),intent(in)                    :: z2
@@ -475,7 +474,7 @@ subroutine interpolate_from_2D_to_2D(u1, c1, x1, z1, u2, c2, Xs, x2, z2, tau)
     dx2 = x2(2,1) - x2(1,1)
 
     if (.not. allocated(u2)) allocate(u2(nx2,nz2))
-    if (.not. allocated(c2)) allocate(c2(nx2,nz2))
+    ! if (.not. allocated(c2)) allocate(c2(nx2,nz2))
 
     !have to set these before the first evaluate call:
     inbvx = 1
@@ -492,8 +491,8 @@ subroutine interpolate_from_2D_to_2D(u1, c1, x1, z1, u2, c2, Xs, x2, z2, tau)
     xmin = x2(1,1)
 
     ! projection of 2D plane dimension to the 3D axis
-    xmaxOverx = xmax*cos(tau)
-    xminOverx = xmin*cos(tau + pi)
+    xmaxOverx = xmax*cos(theta)
+    xminOverx = xmin*cos(theta + pi)
 
     ! different cases according to the size of the projection
     ! add points  at the beginning or ath end of the array
@@ -515,9 +514,9 @@ subroutine interpolate_from_2D_to_2D(u1, c1, x1, z1, u2, c2, Xs, x2, z2, tau)
 
 
     allocate(u1_new(nx1_new,nz1_new))
-    allocate(c1_new(nx1_new,nz1_new))
+    ! allocate(c1_new(nx1_new,nz1_new))
     allocate(uKnot(nx1_new,nz1_new))
-    allocate(cKnot(nx1_new,nz1_new))
+    ! allocate(cKnot(nx1_new,nz1_new))
     allocate(tx(nx1_new+kx,2))
     allocate(tz(nz1_new+kz,2))
     allocate(x1_new(nx1_new))
@@ -534,36 +533,36 @@ subroutine interpolate_from_2D_to_2D(u1, c1, x1, z1, u2, c2, Xs, x2, z2, tau)
     ! copy of the orginal values in the new array
     ! and reduce dimension 
     u1_new(nxAddneg+1:nx1_new-nxAddPos,:) = u1(:,:)
-    c1_new(nxAddneg+1:nx1_new-nxAddPos,:) = c1(:,:)
+    ! c1_new(nxAddneg+1:nx1_new-nxAddPos,:) = c1(:,:)
     ! recopy of the first or last value if the domain extend further
     do ii = 1,nxAddNeg
       u1_new(ii,:) = u1_new(nxAddNeg,:)
-      c1_new(ii,:) = c1_new(nxAddNeg,:)
+      ! c1_new(ii,:) = c1_new(nxAddNeg,:)
     end do
 
     do ii = nx1_new-nxAddPos+1,nx1_new
       u1_new(ii,:) = u1_new(nx1_new-nxAddPos,:)
-      c1_new(ii,:) = c1_new(nx1_new-nxAddPos,:)
+      ! c1_new(ii,:) = c1_new(nx1_new-nxAddPos,:)
     end do
 
     ! create knots for interpolation
     call db2ink(x1_new-Xs,nx1_new,z1_new,nz1_new,u1_new, &
             & kx,kz,iknot,tx(:,1),tz(:,1),uKnot,iflag(3,1))
-    call db2ink(x1_new-Xs,nx1_new,z1_new,nz1_new,c1_new,&
-            & kx,kz,iknot,tx(:,2),tz(:,2),cKnot,iflag(3,2))
+    ! call db2ink(x1_new-Xs,nx1_new,z1_new,nz1_new,c1_new,&
+    !         & kx,kz,iknot,tx(:,2),tz(:,2),cKnot,iflag(3,2))
 
     ! loop over the 2D points of the domain
     do ieta = 1,nz2
         do ixi = 1,nx2
             ! interpolation of c
-           call db2val(cos(tau)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idz(1),&
-                                               tx(:,1),tz(:,1),nx1_new,nz1_new,kx,kz,&
-                                               cKnot,c2(ixi,ieta) ,iflag(1,1),&
-                                               inbvx(1),inbvz(1),iloz(1),&
-                                               w1(:,1),w2(:,1),.true.)
+           ! call db2val(cos(theta)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idz(1),&
+           !                                     tx(:,1),tz(:,1),nx1_new,nz1_new,kx,kz,&
+           !                                     cKnot,c2(ixi,ieta) ,iflag(1,1),&
+           !                                     inbvx(1),inbvz(1),iloz(1),&
+           !                                     w1(:,1),w2(:,1),.true.)
             
             ! interpolation of u
-           call db2val(cos(tau)*x2(ixi,ieta),z2(ixi,ieta),idx(2),idz(2),&
+           call db2val(cos(theta)*x2(ixi,ieta),z2(ixi,ieta),idx(2),idz(2),&
                                                tx(:,2),tz(:,2),nx1_new,nz1_new,kx,kz,&
                                                uKnot,u2(ixi,ieta) ,iflag(1,2),&
                                                inbvx(2),inbvz(2),iloz(2),&
@@ -573,9 +572,9 @@ subroutine interpolate_from_2D_to_2D(u1, c1, x1, z1, u2, c2, Xs, x2, z2, tau)
     enddo
     
     deallocate(u1_new)
-    deallocate(c1_new)
+    ! deallocate(c1_new)
     deallocate(uKnot)
-    deallocate(cKnot)
+    ! deallocate(cKnot)
     deallocate(tx)
     deallocate(tz)
     deallocate(x1_new)
@@ -583,18 +582,16 @@ subroutine interpolate_from_2D_to_2D(u1, c1, x1, z1, u2, c2, Xs, x2, z2, tau)
 end subroutine interpolate_from_2D_to_2D
 
 
-subroutine interpolate_from_1D_to_2D(u1,c1,z1,u2,c2,x2,z2,tau)
+subroutine interpolate_from_1D_to_2D(u1,z1,u2,x2,z2,theta)
   use bspline_sub_module
   implicit none
     
   real, dimension (:),intent(in)                            :: u1
-  real, dimension (:),intent(in)                            :: c1
   real, dimension (:), intent(in)                           :: z1
 
   real,allocatable,  dimension (:,:),intent(inout)          :: u2
-  real,allocatable,  dimension (:,:),intent(inout)          :: c2
 
-  real, intent(in)                                          :: tau
+  real, intent(in)                                          :: theta
 
   real, dimension (:,:),intent(in)                          :: x2
   real, dimension (:,:),intent(in)                          :: z2
@@ -620,8 +617,6 @@ subroutine interpolate_from_1D_to_2D(u1,c1,z1,u2,c2,x2,z2,tau)
   nz2 = size(x2, 2)
   allocate(knot(nz1))
   allocate(tz(nz1+3))
-  if (.not. allocated(u2)) allocate(u2(nx2,nz2))
-  if (.not. allocated(c2)) allocate(c2(nx2,nz2))
   ! real part interpolation
 
   call db1ink(z1,nz1,u1,kz,iknot,tz,knot,iflag)
@@ -632,19 +627,18 @@ subroutine interpolate_from_1D_to_2D(u1,c1,z1,u2,c2,x2,z2,tau)
   enddo
 
 
-  idz = 0
-  inbvz = 1
-  
-  call db1ink(z1,nz1,c1,kz,iknot,tz,knot,iflag)
-  
-  do ieta = 1,nz2
-    do ixi = 1,nx2
-        call db1val(z2(ixi, ieta),idz,tz,nz1,kz,knot,c2(ixi,ieta),iflag,inbvz,w1_1d)
-    enddo 
-  enddo
+  ! idz = 0
+  ! inbvz = 1
+  !
+  ! call db1ink(z1,nz1,c1,kz,iknot,tz,knot,iflag)
+  !
+  ! do ieta = 1,nz2
+  !   do ixi = 1,nx2
+  !       call db1val(z2(ixi, ieta),idz,tz,nz1,kz,knot,c2(ixi,ieta),iflag,inbvz,w1_1d)
+  !   enddo 
+  ! enddo
 
 end subroutine interpolate_from_1D_to_2D
-
 
 
 subroutine create_2D_interpoland(u1, x1, y1, uKnot,tx,ty)

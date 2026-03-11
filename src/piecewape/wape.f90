@@ -33,6 +33,7 @@ contains
         type(complex), dimension(:,:), allocatable              :: phi0
         type(complex), dimension(:), allocatable                :: phi0_temp
         type(complex), dimension(:,:), allocatable              :: phi_temp
+        type(real), dimension(:,:), allocatable                 :: p_over_p0
         type(real), dimension(:), allocatable                   :: x0, z0
 
         ! interpolated flow
@@ -145,22 +146,26 @@ contains
         endif
         enddo
 
+        allocate(p_over_p0(nx,nz))
+        p_over_p0 = sol%p_over_p0(1:nx,1:nz,idom)
         ! interpolation on the receivers 
         ! ---------------------------------------------------------------------
         if (output%side) then
             x_coarse_grid_rot = (mesh%x_coarse_grid-xc)*cos(ac) + (mesh%z_coarse_grid-zc)*sin(ac)
             z_coarse_grid_rot = -(mesh%x_coarse_grid-xc)*sin(ac) +(mesh%z_coarse_grid-zc)*cos(ac)
-            call bilinear_interp(sol%p_over_p0(1:nx,1:nz,idom), 0.0, 0.0, dom%dx, dom%dz, &
+
+            call bilinear_interp(p_over_p0, 0.0, 0.0, dom%dx, dom%dz, &
             x_coarse_grid_rot, z_coarse_grid_rot, sol%deltaL_side)
             ! call spline2D_interp(sol%p_over_p0(1:nx,1:nz,idom), mesh%x, mesh%z, &
             !     x_coarse_grid_rot, z_coarse_grid_rot, sol%deltaL_side)
         end if
             x_rec_grid_rot = (mesh%x_rec_grid-xc)*cos(ac) + (mesh%z_rec_grid-zc)*sin(ac)
             z_rec_grid_rot = -(mesh%x_rec_grid-xc)*sin(ac) +(mesh%z_rec_grid-zc)*cos(ac)
-            call bilinear_interp(sol%p_over_p0(1:nx,1:nz,idom), 0.0, 0.0, dom%dx, dom%dz, &
+            call bilinear_interp(p_over_p0, 0.0, 0.0, dom%dx, dom%dz, &
                 x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
             ! call spline2D_interp(sol%p_over_p0(1:nx,1:nz,idom), mesh%x(1:nx), mesh%z(1:nz), &
             !     x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
+            deallocate(p_over_p0)
         enddo
 
         if (output%side) then

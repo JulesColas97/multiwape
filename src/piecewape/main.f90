@@ -78,6 +78,7 @@ do kk = 1,size(simu%tau)
 
     !deallocate flow
     deallocate(flow2D%u)
+    deallocate(flow2D%w)
     deallocate(flow2D%c)
     deallocate(flow2D%x)
     deallocate(flow2D%z)
@@ -115,7 +116,6 @@ do kk = 1,size(simu%tau)
                     simu%source_height, imp, dom, pml, flow2D, mesh, sol, output)
         end if
         
-        
         ! ! Interpolation over X dimension for carto
         ! !-----------------------------------------------------------------------
         ! if (output%side) then
@@ -128,7 +128,6 @@ do kk = 1,size(simu%tau)
         ! do jj = 1,output%nb_receiver
         !   call interplog(mesh%x,sol%receiver(:,jj),mesh%x_coarse,sol%receiver_int(:,jj))
         ! enddo
-        
         
         
         ! writing solution

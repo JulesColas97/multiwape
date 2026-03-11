@@ -86,7 +86,7 @@ module types
     type meanflow3D
         logical                             :: ext                              ! external file
         character(len=100)                  :: fname                            ! file name
-        real, allocatable,dimension(:,:,:)  :: u, v, u_projected, c             ! 3D fields
+        real, allocatable,dimension(:,:,:)  :: u, v,w, u_projected, c             ! 3D fields
         real, allocatable,dimension(:)      :: x, y, z                          ! coordinates
         integer                            :: nx, ny, nz                        ! coordinates
         real                                :: Xs, Ys, Zs, tau                ! source position in flow
@@ -111,10 +111,10 @@ module types
         logical                             :: ext
         character(len=100)                  :: fdir                             ! directory for 2D data
         character(len=100)                  :: fname                            ! namle of h5 file
-        real, allocatable, dimension (:)    :: utx, uty, ctx, cty 
-        real, allocatable, dimension(:,:)   :: uKnot
+        real, allocatable, dimension (:)    :: utx, uty, ctx, cty, wtx, wty
+        real, allocatable, dimension(:,:)   :: uKnot, wKnot
         real, allocatable, dimension(:,:)   :: cKnot
-        real, allocatable,dimension(:,:,:)  :: u, v, c, epsilon, epsilon_eff, gamma, tau, m, n, n_eff ! flow quantities
+        real, allocatable,dimension(:,:,:)  :: u, v, w, c, epsilon, epsilon_eff, gamma, tau, m, n, n_eff ! flow quantities
         real, allocatable,dimension(:,:,:)  :: h10,h12,h20,h22 ! flow quantities
 
         real, allocatable,dimension(:,:)    :: x, z                             ! coarse grid

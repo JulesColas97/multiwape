@@ -44,13 +44,14 @@ contains
         real                                                :: pi =3.141592653589793
         ! junk
         real                                                :: dx, dz
-        real, allocatable, dimension(:,:)                   :: u_temp, c_temp
+        real, allocatable, dimension(:,:)                   :: u_temp, w_temp, c_temp
 
 
         tau_rad = simu%tau(kk)*pi/180
         ! Case where the flow is read from external h5 file and interpolated
         print*, '** init 2D coarse mean flow '
         allocate(flow2D%u(1,nx,nz))
+        allocate(flow2D%w(1,nx,nz))
         allocate(flow2D%c(1,nx,nz))
         ! interpolation of 3D mean flow on 2D meshgrid
         ! definition of the 2D grid on which the flow woill be interpolated
@@ -81,28 +82,42 @@ contains
             if (flow3D%nx==1 .and. flow3D%ny==1) then
                 print*, "interpolating 1D profile"
                 print*, "not yet implemented"
-                call  interpolate_from_1D_to_2D(flow3D%u_projected(1,1,:),flow3D%c(1,1,:),flow3D%z,u_temp,c_temp, &
+                call  interpolate_from_1D_to_2D(flow3D%u_projected(1,1,:),flow3D%z,u_temp, &
+                    & flow2D%x,flow2D%z,tau_rad)
+                call  interpolate_from_1D_to_2D(flow3D%w(1,1,:),flow3D%z,w_temp, &
+                    & flow2D%x,flow2D%z,tau_rad)
+                call  interpolate_from_1D_to_2D(flow3D%c(1,1,:),flow3D%z,c_temp, &
                     & flow2D%x,flow2D%z,tau_rad)
 
                 ! if flow read is 2D 
             else if (flow3D%ny==1) then 
                 print*,'Interpolation of 2D flow'
-                call interpolate_from_2D_to_2D(flow3D%u_projected(:,1,:),flow3D%c(:,1,:),flow3D%x,flow3D%z,u_temp,c_temp, &
+                call interpolate_from_2D_to_2D(flow3D%u_projected(:,1,:),flow3D%x,flow3D%z,u_temp, &
+                    & flow3D%Xs,flow2D%x,flow2D%z,tau_rad)
+                call interpolate_from_2D_to_2D(flow3D%w(:,1,:),flow3D%x,flow3D%z,w_temp, &
+                    & flow3D%Xs,flow2D%x,flow2D%z,tau_rad)
+                call interpolate_from_2D_to_2D(flow3D%c(:,1,:),flow3D%x,flow3D%z,c_temp, &
                     & flow3D%Xs,flow2D%x,flow2D%z,tau_rad)
 
                 ! if flow read is 3D 
             else
                 print*,'Interpolation of 3D flow'
-                call  interpolate_from_3D_to_2D(flow3D%u_projected,flow3D%c,flow3D%x,flow3D%y,flow3D%z,u_temp,c_temp, &
+                call  interpolate_from_3D_to_2D(flow3D%u_projected,flow3D%x,flow3D%y,flow3D%z,u_temp, &
+                    & flow3D%Xs,flow3D%Ys, flow2D%x,flow2D%z,tau_rad)
+                call  interpolate_from_3D_to_2D(flow3D%w,flow3D%x,flow3D%y,flow3D%z,w_temp, &
+                    & flow3D%Xs,flow3D%Ys, flow2D%x,flow2D%z,tau_rad)
+                call  interpolate_from_3D_to_2D(flow3D%c,flow3D%x,flow3D%y,flow3D%z,c_temp, &
                     & flow3D%Xs,flow3D%Ys, flow2D%x,flow2D%z,tau_rad)
             end if 
             ! call  interpolate2(flow3D%u,flow3D%v,flow3D%c,flow3D%x,flow3D%y,flow3D%z,flow2D%u,flow2D%c, &
             !     & flow3D%Xs,flow3D%Ys, flow3D%Zs,flow2D%x,flow2D%z,tau_rad)
             CALL CPU_TIME(finish)
             call create_2D_interpoland(u_temp,flow2D%x(:,1),flow2D%z(1,:),flow2D%uKnot,flow2D%utx,flow2D%uty)
+            call create_2D_interpoland(w_temp,flow2D%x(:,1),flow2D%z(1,:),flow2D%wKnot,flow2D%wtx,flow2D%wty)
             call create_2D_interpoland(c_temp,flow2D%x(:,1),flow2D%z(1,:),flow2D%cKnot,flow2D%ctx,flow2D%cty)
 
             flow2D%u(1,:,:) = u_temp
+            flow2D%w(1,:,:) = w_temp
             flow2D%c(1,:,:) = c_temp
             ! flow2D%c = c0
             print*, 'interpolation time :', finish-start, 's'
@@ -148,7 +163,7 @@ contains
         real                                                :: pi=3.141592653589793
         ! junk
         real                                                :: dx, dz
-        real, allocatable, dimension(:,:)                   :: u_temp, c_temp
+        real, allocatable, dimension(:,:)                   :: u_temp, c_temp, w_temp
 
         tau_rad = simu%tau(kk)*pi/180
 
@@ -156,6 +171,7 @@ contains
         nxout = ceiling((1.*nx)/nbout)
         ! Case where the flow is read from external h5 file and interpolated
         allocate(flow2D%u(nxout,nz, mesh%ndomain))
+        allocate(flow2D%w(nxout,nz, mesh%ndomain))
         allocate(flow2D%c(nxout,nz,mesh%ndomain))
         allocate(flow2D%x(nxout,nz))
         allocate(flow2D%z(nxout,nz))
@@ -178,10 +194,13 @@ contains
             flow2D%x = mesh%x_grid(1:nx:nbout, :, ii)
             flow2D%z = mesh%z_grid(1:nx:nbout, :, ii)
             call interpolate_2D(flow2D%uKnot,flow2D%utx,flow2D%uty,flow2D%x,flow2D%z,u_temp)
+            call interpolate_2D(flow2D%wKnot,flow2D%wtx,flow2D%wty,flow2D%x,flow2D%z,w_temp)
             call interpolate_2D(flow2D%cKnot,flow2D%ctx,flow2D%cty,flow2D%x,flow2D%z,c_temp)
             flow2D%u(:,:, ii) = u_temp
+            flow2D%w(:,:, ii) = w_temp
             flow2D%c(:,:, ii) = c_temp
             deallocate(u_temp)
+            deallocate(w_temp)
             deallocate(c_temp)
             enddo 
             ! flow2D%c = c0
@@ -216,7 +235,8 @@ contains
 
         if (simu%multi_domain) then
             do ii=1, mesh%ndomain
-                flow2D%u(:,:,ii) = flow2D%u(:,:,ii) * cos(mesh%ac(ii))
+                flow2D%u(:,:,ii) = flow2D%u(:,:,ii) * cos(mesh%ac(ii)) ! & 
+                  !  & + flow2D%w(:,:,ii) * sin(mesh%ac(ii))
             enddo 
         endif
 

@@ -835,7 +835,7 @@ subroutine read_generic_h5flow3D(flow3D, c0) !,ratio,Lx, Ly, Lz,z_i, delta, flow
   integer                                                 :: error,a
   logical                                                 :: exists
   character(len=10)                                       :: tau_str
-  integer(HSIZE_T), dimension(3)                          :: dims_u, dims_v, dims_c, maxdims
+  integer(HSIZE_T), dimension(3)                          :: dims_u, dims_v, dims_w,dims_c, maxdims
   integer(HSIZE_T), dimension(1)                          :: dims_x, dims_y, dims_z
   real, allocatable, dimension(:,:,:)                     :: u_temp
   real, allocatable, dimension(:)                         :: p
@@ -1008,7 +1008,7 @@ subroutine read_generic_h5flow3D(flow3D, c0) !,ratio,Lx, Ly, Lz,z_i, delta, flow
         nx = int(dims_v(3))
         print *, nx, ny, nz
 
-        if (.not. allocated(flow3D%c)) allocate(flow3D%v(nx, ny, nz))
+        if (.not. allocated(flow3D%v)) allocate(flow3D%v(nx, ny, nz))
         if (.not. allocated(u_temp)) allocate(u_temp(nz, ny, nx))
 
         ! call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_u, error)
@@ -1024,11 +1024,48 @@ subroutine read_generic_h5flow3D(flow3D, c0) !,ratio,Lx, Ly, Lz,z_i, delta, flow
   end if
 
 
+  ! Read W
+  if (.not. allocated(flow3D%w)) allocate(flow3D%w(nx, ny, nz))
+  call h5lexists_f(file_id, 'w', exists, error)
+  if (error /= 0) then
+      print *, "Failed to check existence of dataset w " 
+      flow3D%w = 0.0
+  end if
+
+  if (exists) then
+    call h5dopen_f(file_id, 'w', dset_id, error)
+    call h5dget_space_f(dset_id,dspace_id,error)
+    call h5sget_simple_extent_dims_f(dspace_id, dims_w, maxdims, error)
+    if (any(dims_w /= dims_u)) then 
+        print *, "u array and w does not have the same dimension, w set to 0.0"
+        flow3D%w = 0.0
+    else 
+        nz = int(dims_w(1))
+        ny = int(dims_w(2))
+        nx = int(dims_w(3))
+
+        if (.not. allocated(flow3D%w)) allocate(flow3D%v(nx, ny, nz))
+        if (.not. allocated(u_temp)) allocate(u_temp(nz, ny, nx))
+
+        ! call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_u, error)
+        call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_w, error)
+        call h5dclose_f(dset_id, error)
+    
+        call transpose_3D_matrix(u_temp, flow3D%w)
+        deallocate(u_temp)
+    end if 
+  else
+      print *, "Dataset w does not exist, w set to 0.0"
+      flow3D%w = 0.0
+  end if
+
+
+
   ! Read c
   if (.not. allocated(flow3D%c)) allocate(flow3D%c(nx, ny, nz))
   call h5lexists_f(file_id, 'c', exists, error)
   if (error /= 0) then
-      print *, "Failed to check existence of dataset v "
+      print *, "Failed to check existence of dataset c "
       flow3D%c = c0
   end if
 
@@ -1124,10 +1161,8 @@ subroutine read_h5_terrain2D(terrain2D)
     ! call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,u_temp, dims_u, error)
     call h5dread_f(dset_id, H5T_NATIVE_DOUBLE,h_temp, dims_h, error)
     call h5dclose_f(dset_id, error)
-    ! flow3D%u = 0.0
     
     call transpose_2D_matrix(h_temp, terrain2D%h)
-    
     deallocate(h_temp)
   else
       print *, "Dataset h does not exist"

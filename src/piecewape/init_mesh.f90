@@ -217,10 +217,6 @@ contains
                 mesh%zc=0.0
             end if
 
-
-            print*, mesh%xc
-            print*, mesh%zc
-
             ! compute angle and length of each domain 
             do ii = 1, mesh%ndomain
             mesh%ac(ii) = atan((mesh%zc(ii+1) - mesh%zc(ii))/simu%domain_step)
@@ -236,8 +232,8 @@ contains
             if (mesh%ac(ii+1)<mesh%ac(ii)) then 
                 mesh%Lxc(ii) = mesh%Lxc(ii) + tan(mesh%ac(ii) - mesh%ac(ii+1))*mesh%Lzc(ii)
             end if 
-            mesh%nxc(ii) = floor(mesh%Lxc(ii)/dom%dx) + 5
-            mesh%nzc(ii) = floor(mesh%Lzc(ii)/dom%dz) + 5
+            mesh%nxc(ii) = floor(mesh%Lxc(ii)/dom%dx) + 10
+            mesh%nzc(ii) = floor(mesh%Lzc(ii)/dom%dz) + 10
 
             do ii = 2,mesh%ndomain-1
 
@@ -301,8 +297,8 @@ contains
             endif 
 
 
-            mesh%nxc(ii) = floor(mesh%Lxc(ii)/dom%dx) + 5
-            mesh%nzc(ii) = floor(mesh%Lzc(ii)/dom%dz) + 5
+            mesh%nxc(ii) = floor(mesh%Lxc(ii)/dom%dx) + 10
+            mesh%nzc(ii) = floor(mesh%Lzc(ii)/dom%dz) + 10
             enddo 
 
             ii = mesh%ndomain     
@@ -310,7 +306,6 @@ contains
             mesh%Lxc(ii) = mesh%Lxc(ii)
             mesh%nxc(ii) = floor(mesh%Lxc(ii)/dom%dx) + 1
             mesh%nzc(ii) = floor(mesh%Lzc(ii)/dom%dz) + 1
-
 
             mesh%nxmax = maxval(mesh%nxc)
             mesh%nzmax = maxval(mesh%nzc)
