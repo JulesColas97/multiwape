@@ -52,14 +52,19 @@ lat_min = 44.0
 lon_max = 5.0 + 50.0/60
 lat_max = 45.0 + 30.0/60
 
-
+# La drome 
 lon_center = 5.53
 lat_center = 44.98
+
+
+# Col du Lac Blanc 
+lat_center = 45.13
+lon_center = 6.12
 
 lat_step = 1 / 111111
 lon_step = 1 / (111111 * np.cos(np.radians(lat_center)))
 
-R = 5000
+R = 2000
 lon_min = lon_center - 0.5 * R * lon_step
 lon_max = lon_center + 0.5 * R * lon_step
 
@@ -68,11 +73,12 @@ lat_max = lat_center + 0.5 * R * lat_step
 
 # lon_min = 5.2
 # lat_min = 44.4
-#
+
+
 # lon_max = 6
 # lat_max = 45.4
 
-N = 100 
+N = 200 
 lon = np.linspace(lon_min, lon_max, N)
 lat = np.linspace(lat_min, lat_max, N)
 
@@ -106,7 +112,7 @@ plt.figure()
 plt.plot(x, altitudes[:,50])
 
 # save flow 
-fname = "./drome_1.h5"
+fname = "./CLB_1.h5"
 with h5py.File(fname,'w') as f:
     f.create_dataset("h", data=altitudes)
     f.create_dataset("x", data=x)
