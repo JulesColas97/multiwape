@@ -75,8 +75,9 @@ module types
 
     !impedance parameters
     type impedance
-        real                                :: sigmae                           ! effective porosity
-        real                                :: alphae                           ! effective resistivity
+        integer                             :: mode
+        real                                :: sigmae, alphae                         ! effective porosity
+        real                                :: Rs, Om, q2, e                 ! effective resistivity
         complex                             :: Zs                               ! impedance
         complex                             :: beta                             ! admitance
         logical                             :: rigid                            ! if true beta=0
@@ -123,9 +124,7 @@ module types
 
     ! state varibales
     type variables_0
-        real                                :: rho                              !masse volumique
-        real                                :: c                                !vitesse du son
-        real                                :: gamma                            !indice adiabatique
+        real                                :: rho, T, P,c, gamma                          !masse volumique
     end type variables_0
 
 

@@ -14,6 +14,7 @@ contains
         use hdf5
         use splines
         use simple_wape
+        use impedance_model
         implicit none
         ! input parameters
         type(domain), intent(inout)                             :: dom
@@ -77,10 +78,12 @@ contains
         freq%k0 = 2*pi*f/var0%c
 
         ! init impedance 
-        imp%Zs = sqrt(4*imp%sigmae/(-eye*freq%omega*var0%gamma*var0%rho)) + var0%c*imp%alphae/(-eye*freq%omega*4*var0%gamma)
-        imp%beta = 1/imp%Zs
-        !totally reflective ground hard code
-        if (imp%rigid .eqv. .true.) imp%beta = 0
+
+        call compute_beta(imp%mode, f, imp, var0)
+        ! imp%Zs = sqrt(4*imp%sigmae/(-eye*freq%omega*var0%gamma*var0%rho)) + var0%c*imp%alphae/(-eye*freq%omega*4*var0%gamma)
+        ! imp%beta = 1/imp%Zs
+        ! !totally reflective ground hard code
+        ! if (imp%rigid .eqv. .true.) imp%beta = 0
 
         ! source define from as height with respect to ground
         ! instead of absolute height

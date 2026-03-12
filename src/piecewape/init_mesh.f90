@@ -236,37 +236,6 @@ contains
             mesh%nzc(ii) = floor(mesh%Lzc(ii)/dom%dz) + 10
 
             do ii = 2,mesh%ndomain-1
-
-
-            ! methods arthur 
-            ! if (mesh%ac(ii+1)<=mesh%ac(ii)) then 
-            !     mesh%Lzc(ii) = mesh%Lzc(ii-1)/cos(mesh%ac(ii-1) - mesh%ac(ii))
-            !     ! mesh%Lzc(ii) = mesh%Lzc(ii-1)/cos(mesh%ac(ii-1) - mesh%ac(ii))
-            !     mesh%Lxc(ii) = mesh%Lxc(ii) + tan(mesh%ac(ii) - mesh%ac(ii+1))*mesh%Lzc(ii)
-            ! else 
-            !     if (tan(mesh%ac(ii) - mesh%ac(ii-1))<(mesh%Lxc(ii-1)/mesh%Lzc(ii-1))) then 
-            !         mesh%Lzc(ii) = mesh%Lzc(ii-1)/cos(mesh%ac(ii-1) - mesh%ac(ii))
-            !     else
-            !         ! angle to large need to find domain height from intersetion with previous sub domain 
-            !         flag = .false.
-            !         jj = ii - 1
-            !         do while ((.not. flag) .and. (jj>0))
-            !             ! ax = mesh%xc(jj) - mesh%Lzc(jj) * sin(mesh%ac(jj))
-            !             ! az = mesh%zc(jj) + mesh%Lzc(jj) * cos(mesh%ac(jj))
-            !             ! bx = mesh%xc(jj) + mesh%Lxc(jj) * cos(mesh%ac(jj)) - mesh%Lzc(jj) * sin(mesh%ac(jj))
-            !             ! bz = mesh%zc(jj) + mesh%Lxc(jj) * sin(mesh%ac(jj)) + mesh%Lzc(jj) * cos(mesh%ac(jj))
-            !
-            !             ax = mesh%xc(jj) - (mesh%Lzc(jj)-pml%size*dom%dz) * sin(mesh%ac(jj))
-            !             az = mesh%zc(jj) + (mesh%Lzc(jj)-pml%size*dom%dz) * cos(mesh%ac(jj))
-            !             bx = mesh%xc(jj) + mesh%Lxc(jj) * cos(mesh%ac(jj)) - (mesh%Lzc(jj)-pml%size*dom%dz) * sin(mesh%ac(jj))
-            !             bz = mesh%zc(jj) + mesh%Lxc(jj) * sin(mesh%ac(jj)) + (mesh%Lzc(jj)-pml%size*dom%dz) * cos(mesh%ac(jj))
-            !             call find_height_to_intersect(mesh%xc(ii), mesh%zc(ii), &
-            !                 ax, az, bx, bz, mesh%ac(ii) + 0.5*pi, mesh%Lzc(ii), flag)
-            !             jj = jj -1
-            !         enddo
-            !         mesh%Lzc(ii) = mesh%Lzc(ii) + pml%size * dom%dz
-            !     endif 
-            ! end if 
             
             ! new method 
              if (tan(mesh%ac(ii) - mesh%ac(ii-1))<(mesh%Lxc(ii-1)/mesh%Lzc(ii-1))) then 
@@ -276,11 +245,6 @@ contains
                 flag = .false.
                 jj = ii - 1
                 do while ((.not. flag) .and. (jj>0))
-                    ! ax = mesh%xc(jj) - mesh%Lzc(jj) * sin(mesh%ac(jj))
-                    ! az = mesh%zc(jj) + mesh%Lzc(jj) * cos(mesh%ac(jj))
-                    ! bx = mesh%xc(jj) + mesh%Lxc(jj) * cos(mesh%ac(jj)) - mesh%Lzc(jj) * sin(mesh%ac(jj))
-                    ! bz = mesh%zc(jj) + mesh%Lxc(jj) * sin(mesh%ac(jj)) + mesh%Lzc(jj) * cos(mesh%ac(jj))
-                    
                     ax = mesh%xc(jj) - (mesh%Lzc(jj)-pml%size*dom%dz) * sin(mesh%ac(jj))
                     az = mesh%zc(jj) + (mesh%Lzc(jj)-pml%size*dom%dz) * cos(mesh%ac(jj))
                     bx = mesh%xc(jj) + mesh%Lxc(jj) * cos(mesh%ac(jj)) - (mesh%Lzc(jj)-pml%size*dom%dz) * sin(mesh%ac(jj))
@@ -328,8 +292,8 @@ contains
 
             ! global coordinate
             do ii =1,mesh%ndomain 
-            do jj=1,mesh%nxmax
             do kk=1,mesh%nzmax
+            do jj=1,mesh%nxmax
             mesh%x_grid(jj,kk,ii)=mesh%xc(ii) &
                 + (jj-1)*dom%dx*cos(mesh%ac(ii)) - (kk-1)*dom%dz*sin(mesh%ac(ii))
 

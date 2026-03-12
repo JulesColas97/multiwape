@@ -58,6 +58,7 @@ do kk = 1,size(simu%tau)
     ! init domain and coarse mesh for recording
     call init_domain(simu%tau(kk), simu, terrain2D, mesh, dom, output)
 
+    print*, "test end"
     ! initiliaze output file
     if (simu%continuation .eqv. .false.) then
         call init_file(simu%case_name,simu%tau(kk),  output%heights)

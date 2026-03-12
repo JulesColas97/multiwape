@@ -83,6 +83,7 @@ compil :
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/read_write.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/init_mesh.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/init_flow.f90
+	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/impedance_model.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/simple_wape.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/wape.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/gtpe.f90

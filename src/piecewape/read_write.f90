@@ -266,10 +266,11 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
 
 
     ! temporary var0:
-    real                                :: c0, rho0, gamma0
+    real                                :: c0, rho0, gamma0, T0, P0
     ! temporary impedance
     real                                :: impedance_sigmae, impedance_alphae
-    logical                             :: impedance_rigid
+    integer                             :: impedance_mode
+    real :: impedance_Rs, impedance_Om, impedance_q2, impedance_e
     !temporary simu
     character(len=40)                   :: case_name
     integer                             :: nb_tau=1000
@@ -323,8 +324,9 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
                     continuation,dout, nbout, nb_receiver_heights, receiver_heights,xplane,yplane, &
                     nb_xplane,nb_yplane, side, &
                     case_name,&
-                    c0, rho0, gamma0, &
-                    impedance_sigmae, impedance_alphae, impedance_rigid,&
+                    c0, rho0, gamma0,T0, P0, &
+                    impedance_mode, impedance_sigmae, impedance_alphae, &
+                    impedance_Rs, impedance_Om, impedance_q2, impedance_e,&
                     pml_size,pml_param, pml_n,&
                     source_height, &
                     external_flow, uniform, logarithmic,u0, &
@@ -358,6 +360,33 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     domain_step = 0.0
     continuation =.false.
     
+    ! default to rigid ground 
+    impedance_mode = 0
+    ! default parameters for variable porosity model 
+    ! grass Attenborough 
+    impedance_alphae =  100
+    impedance_sigmae = 50000
+
+    ! default parameters for porous model (fro Guibard Thesis) 
+    impedance_Rs = 7000
+    impedance_Om = 0.6 
+    impedance_q2 = 1.3
+    impedance_e = 0.13
+
+    ! default PML values 
+    pml_size=30
+    pml_param=50000.0
+    pml_n=2.5
+
+
+    ! default Atmospheric values 
+    c0 = 342
+    rho0 = 1.2
+    gamma0 = 1.4
+    T0 = 20
+    P0 = 1.01e5
+
+
     ! read inout file
     open(unit=1,file= 'input.nml')
     read(unit=1,nml=input)
@@ -366,10 +395,16 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     var0%c=c0
     var0%rho=rho0
     var0%gamma=gamma0
-
+    var0%T = T0
+    var0%P = P0
+    
+    imp%mode = impedance_mode
+    imp%Rs = impedance_Rs
+    imp%Om = impedance_Om
+    imp%q2 = impedance_q2
+    imp%e = impedance_e
     imp%sigmae=impedance_sigmae
     imp%alphae=impedance_alphae
-    imp%rigid=impedance_rigid
 
     ! because we are using define type some of elements must be read and the assign to the structure
     simu%case_name = case_name
