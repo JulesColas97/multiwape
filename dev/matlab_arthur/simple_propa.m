@@ -1,6 +1,5 @@
 
 function []=simple_propa(r_max,d_Theta,freq) %,topocal
-    
     tt=1;
 
     i_plottopo = 0;
@@ -26,7 +25,7 @@ function []=simple_propa(r_max,d_Theta,freq) %,topocal
     end
     
     % Parametres fixes
-    P0 = 100*DATA_sens.P0_med; %Atmospheric pressure (Pa)
+    P0 = 100*DATA_sens.P0_med %Atmospheric pressure (Pa)
     
     %>> LMO et Thetastar definis avec Ustar et Qh
     
@@ -38,6 +37,7 @@ function []=simple_propa(r_max,d_Theta,freq) %,topocal
     DirVent_trigo = DATA_sens.TabSens.WD(tt);
     Humr = DATA_sens.TabSens.RH(tt); % Humidite relative [%]
     
+
     freq_vect = freq; %pour sauvegarde
     
     alt_rec = 15; % altitude recepteurs (sources oiseaux)
@@ -57,6 +57,7 @@ function []=simple_propa(r_max,d_Theta,freq) %,topocal
     
     % Profils meteo
     c0 = sqrt(gamma*rGP*T0K); %celerite de reference @ 0m
+
     %DirPropa : fixee par Theta_vect
     
     % Coefficient d'abs atmos
@@ -65,15 +66,22 @@ function []=simple_propa(r_max,d_Theta,freq) %,topocal
     
     r_rec = (0:1:400); %positions recepteurs
 
-    % create simple topo
-    R_profils = [0 100 200 300, 400, 500, 600]
-    Z_profils = 0* R_profils
+    % create simple slope 
+    % R_profils = [0 100 200 300, 400, 500, 600]
+    % Z_profils = 0* R_profils
+    % 
+    % hl = 100;
+    % hpos = 100;
+    % hh = hpos * tan(16*pi/180);
+    % mask = (R_profils>hpos)
+    % Z_profils(mask) = hh/hl * (R_profils(mask)-hpos)
 
-    hl = 100;
-    hpos = 100;
-    hh = hpos * tan(16*pi/180);
-    mask = (R_profils>hpos)
-    Z_profils(mask) = hh/hl * (R_profils(mask)-hpos)
+
+    % create gaussian hill 
+    R_profils = 0:10:1000;
+    Z_profils = 40 * exp(-((R_profils - 200)/ 60).^2);
+
+    plot(R_profils,Z_profils)
 
 %% Frequence de resolution
 
@@ -189,7 +197,9 @@ function []=simple_propa(r_max,d_Theta,freq) %,topocal
     k0 = 2*pi/lambda;
 
     % Resolution spatiale
-    dr_v = min([lambda/50 0.1]); %initial. Nb points minimum
+    dr_v = min([lambda/10 0.1]); %initial. Nb points minimum
+    dr_v = lambda / 10;
+
     dz = dr_v;
     
     %% Boucle rotation domaines
@@ -229,7 +239,7 @@ function []=simple_propa(r_max,d_Theta,freq) %,topocal
     Ndom
     Idom_limit
 for idom = 1:Idom_limit %Ndom
-
+    idom
     % Parametres de la resolution
     Rlim = Rlim_corr_dom(idom);
     Zlim = Zlim_dom(idom);
@@ -311,7 +321,7 @@ for idom = 1:Idom_limit %Ndom
         phi_vect(:,kk) = phi;
     end 
                         
-% Calcul module pression 3D et plot 2D pour verification
+    %  Calcul module pression 3D et plot 2D pour verification
     nboutz= 5;
     nboutr=5;
 
@@ -322,13 +332,24 @@ for idom = 1:Idom_limit %Ndom
     %PL_3D_dom = 20*log10(abs(p_3D_dom)/1);
 
     h32=figure(32);
-    pcolor(Rd_abs(1:nboutz:end,1:nboutr:end),Zd_abs(1:nboutz:end,1:nboutr:end),abs(phi_vect(1:nboutz:end,1:nboutr:end)))
+
+    deltaL = abs(sqrt(Rd_abs(1:nboutz:end,1:nboutr:end).^2 + (Zd_abs(1:nboutz:end,1:nboutr:end)-zS).^2).*abs(phi_vect(1:nboutz:end,1:nboutr:end))./ ...
+         sqrt(Rd_abs(1:nboutz:end,1:nboutr:end)));
+    %deltaL = abs(phi_vect(1:nboutz:end,1:nboutr:end)) .* sqrt(Rd_abs(1:nboutz:end,1:nboutr:end));
+
+    deltaL = 20 * log10(deltaL);
+
+    % pcolor(Rd_abs(1:nboutz:end,1:nboutr:end),Zd_abs(1:nboutz:end,1:nboutr:end), abs(phi_vect(1:nboutz:end,1:nboutr:end)))
+
+    pcolor(Rd_abs(1:nboutz:end,1:nboutr:end),Zd_abs(1:nboutz:end,1:nboutr:end), deltaL)
     shading flat
     hold on
     axis equal
     colorbar
+    load("cmap.mat")
+    colormap(cmap);
     %colormap(col_map)
-    caxis([0 0.5])
+    clim([-10 10])
 
     % Calcul aux recepteurs
     for dd = 1:length(r_rec)
