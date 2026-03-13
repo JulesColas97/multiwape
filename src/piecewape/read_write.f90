@@ -11,222 +11,6 @@ public :: write_2Dflow
 public :: read_generic_h5flow3D
 
 contains
-! !! convert float to string
-! character(len=20) function float_to_str(k)
-!     real, intent(in) :: k
-!     write (str, '(F4.1)') k
-!     str = adjustl(str)
-! end function float_to_str
-
-! !! convert integer to string
-! character(len=20) function int_to_str(k)
-!     integer, intent(in) :: k
-!     write (str, '(I5.4)') k
-!     str = adjustl(str)
-! end function int_to_str
-!! @brief Read the inpu parameter file for the simulation by uysing namelist
-!!
-!! @details this function read the input2.dat files that contaions the parameter for the simulation
-!! the input file must be in the same folder that the executable, all vaiables are define like
-!! in fortran code (you can use ! to comment line and x=12.5 to define variables )
-!!
-!!
-!! @param [inout]     case_name: the name of the simulation
-!! @param [inout]     var0: the medium general parameters
-!! @param [inout]     simu: the global 3D parameters for the case
-!! @param [inout]     src: position of the source
-!! @param [inout]     imp: parameters for the ground impedance model
-!! @param [inout]     output: parameters for the solution output
-!! @param [inout]     pml: Perfectly matched layer boundary condition parameters
-!! @param [inout]     flow: mean 3D (or 2D) flow parameters
-! subroutine read_param(var0,simu,src,imp,output,pml,flow3D, terrain2D)
-!     use types
-!
-!     implicit none
-!     ! input variables
-!     !--------------------------------------------------------------------
-!
-!     type(variables_0), intent(inout)                        :: var0
-!     type(simulation), intent(inout)                         :: simu
-!     type(source),intent(inout)                              :: src
-!     type(impedance),intent(inout)                           :: imp
-!     type(output_parameters), intent(inout)                  :: output
-!     type(perfectly_matched_layer),intent(inout)             :: pml
-!     type(meanflow3D),intent(inout)                          :: flow3D
-!     type(terrain_elevation),intent(inout)                   :: terrain2D
-!
-!     !local variables
-!     !--------------------------------------------------------------------
-!     real                                                    :: ratio
-!     real                                                    :: pi = 3.1415
-!     complex                                                 :: eye = (0,1)
-!     integer                                                 :: ii
-!
-!     !temporary simu
-!     character(len=40)                   :: case_name
-!     integer                             :: nb_tau=1000
-!     integer                             :: nb_freq=1000
-!     real,allocatable,dimension(:)        :: tau
-!     real, allocatable,dimension(:)      :: frequencies
-!     logical                             :: multi_domain
-!     real                                :: domain_step 
-!
-!     real                                :: Lx1,Lx2,Ly1,Ly2,Lz
-!     real                                :: dx, cfl
-!
-!     integer                             :: pe_model
-!     logical                             :: continuation ! not implemented yet, but implemented for GTPE
-!
-!     !temporary output
-!     real                                :: dout
-!     integer                             :: nbout
-!     integer                             :: nb_receiver=100
-!     real, allocatable,dimension(:)      :: heights
-!     real, allocatable,dimension(:)      :: xplane
-!     real, allocatable,dimension(:)      :: yplane
-!     INTEGER                             :: nb_xplane
-!     INTEGER                             :: nb_yplane
-!     logical                             :: side
-!     logical                             :: top
-!
-!     ! temporary pml
-!     integer                             :: size
-!     real                                :: param
-!     real                                :: n
-!
-!     !temporary flow
-!     logical                             :: external_flow
-!     character(len=100)                  :: fname_flow
-!     real                                :: Xs_flow, Ys_flow
-!     logical                             :: uniform
-!     logical                             :: logarithmic
-!     real                                :: u0
-!
-!     ! temporary terrain 
-!     logical                             :: external_terrain
-!     character(len=100)                  :: fname_terrain
-!     real                                :: Xs_terrain, Ys_terrain
-!     logical                             :: gaussian_hill
-!     real                                :: hill_length, hill_height, hill_pos
-!
-!
-!     ! define element to be read from input.nml
-!     namelist/input/ case_name, nb_freq, nb_tau, nb_receiver ,tau, frequencies, &
-!                     Lx1,Lx2,Ly1,Ly2,Lz,dx,cfl, &                  
-!                     continuation,dout, nbout, nb_receiver, heights,xplane,yplane, &
-!                     nb_xplane,nb_yplane, side, &
-!                     case_name,var0, size,param, n, imp, src, &
-!                     external_flow, uniform, logarithmic,u0, &
-!                     fname_flow, Xs_flow, Ys_flow, pe_model, &
-!                     external_terrain, multi_domain, domain_step, fname_terrain, Xs_terrain, Ys_terrain, &
-!                     gaussian_hill, hill_height, hill_length, hill_pos
-!
-!
-!     allocate(tau(nb_tau))
-!     allocate(frequencies(nb_freq))
-!     allocate(heights(nb_receiver))
-!     allocate(xplane(10))
-!     allocate(yplane(10))
-!     nb_xplane = 0
-!     nb_yplane = 0
-!
-!     pe_model = 0
-!     uniform = .false.
-!     external_flow = .false.
-!     logarithmic = .false.
-!
-!
-!     external_terrain = .false.
-!     gaussian_hill = .false.
-!     hill_height= 0.0
-!     hill_length = 0.0
-!     hill_pos = 0.0
-!     multi_domain = .false.
-!     domain_step = 0.0
-!
-!     ! read inout file
-!     open(unit=1,file= 'input.nml')
-!     read(unit=1,nml=input)
-!     close(1)
-!
-!     ! because we are using define type some of elements must be read and the assign to the structure
-!     simu%case_name = case_name
-!     simu%nb_tau = nb_tau
-!     simu%nb_freq = nb_freq
-!     allocate(simu%tau(simu%nb_tau))
-!     allocate(simu%frequencies(simu%nb_freq))
-!
-!     simu%tau = tau(1:simu%nb_tau)
-!     simu%frequencies= frequencies(1:simu%nb_freq)
-!
-!     simu%Lx1 = Lx1
-!     simu%Lx2 = Lx2
-!     simu%Ly1 = Ly1
-!     simu%Ly2 = Ly2
-!     simu%Lz = Lz
-!     simu%dx = dx
-!     simu%cfl = cfl
-!     simu%external_flow = external_flow
-!     simu%uniform       = uniform
-!     simu%logarithmic   = logarithmic
-!     simu%u0            = u0
-!     simu%pe_model      = pe_model 
-!     simu%multi_domain  = multi_domain
-!     simu%domain_step   = domain_step
-!     simu%continuation  = continuation 
-!
-!     pml%size = size
-!     pml%param = param
-!     pml%n = n
-!
-!
-!     if (pe_model==5 .and. multi_domain) then 
-!         print*, "cant use multi domain with GTPE, choose an other PE model"
-!         stop 
-!     end if 
-!
-!
-!     if ((pe_model/=5 .or. .not. multi_domain) .and. (simu%hh/=0 .or. simu%hl/=0)) then 
-!         print*, "warning you added terrain elevation but without using the GTPE model or multi domain"
-!         print*, "terrain elevation set to 0.0 every where"
-!         hill_height = 0 
-!         hill_length = 0 
-!     end if 
-!
-!
-!     simu%hh            = hill_height
-!     simu%hl            = hill_length
-!     simu%hpos          = hill_pos
-!
-!     terrain2D%ext = external_terrain
-!     terrain2D%fname = fname_terrain
-!     terrain2D%Xs  = Xs_terrain
-!     terrain2D%Ys  = Ys_terrain
-!     terrain2D%gaussian_hill  = gaussian_hill
-!     terrain2D%hh = hill_height
-!     terrain2D%hl = hill_length
-!     terrain2D%hpos = hill_pos
-!
-!
-!     flow3D%fname = fname_flow
-!     flow3D%Xs = Xs_flow
-!     flow3D%Ys = Ys_flow
-!
-!
-!     !
-!     output%dout = dout
-!     output%nb_receiver = nb_receiver
-!     allocate(output%heights(output%nb_receiver))
-!     output%heights = heights(1:output%nb_receiver)
-!     output%side = side
-!     output%gen_side = side
-!
-!     allocate(output%xplane(nb_xplane))
-!     output%xplane = xplane(1:nb_xplane)    
-!     allocate(output%yplane(nb_yplane))
-!     output%yplane = yplane(1:nb_yplane)
-!
-! end subroutine read_param
 
 !! @brief Read the inpu parameter file for the simulation by uysing namelist
 !!
@@ -447,8 +231,6 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
         hill_height = 0 
         hill_length = 0 
     end if 
-
-
     
     pml%size = pml_size
     pml%param = pml_param
@@ -522,26 +304,26 @@ subroutine write_side2(case_name,tau,freq,sol,mesh)
     call h5gcreate_f(file_id, group_name, group_id, error)
 
     ! write p imag and real
-    if (allocated(sol%p_over_p0)) then 
-        ndom = size(sol%p_over_p0,3)
-        nx = size(sol%p_over_p0,1)
-        ny = size(sol%p_over_p0,2)
-        call write_3Darray(sol%p_over_p0, nx, ny,ndom, 'deltaL_full',group_id)
-        ! call write_3Darray(real(sol%phi), nx, ny,ndom, 'phi_r',group_id)
-        ! call write_3Darray(aimag(sol%phi), nx, ny,ndom, 'phi_i',group_id)
-    endif 
-    if (allocated(mesh%x_grid)) then 
-        ndom = size(mesh%x_grid,3)
-        nx = size(mesh%x_grid,1)
-        ny = size(mesh%x_grid,2)
-        call write_3Darray(mesh%x_grid, nx, ny,ndom, 'x_grid',group_id)
-        call write_3Darray(mesh%z_grid, nx, ny,ndom, 'z_grid',group_id)
-    endif
-    if (allocated(mesh%Lxc)) then 
-        call  write_1Darray(mesh%Lxc,mesh%ndomain,'Lxc',group_id)
-        call  write_1Darray(mesh%Lzc,mesh%ndomain,'Lzc',group_id)
-        call  write_1Darray(mesh%ac,mesh%ndomain,'ac',group_id)
-    endif 
+    ! if (allocated(sol%p_over_p0)) then 
+    !     ndom = size(sol%p_over_p0,3)
+    !     nx = size(sol%p_over_p0,1)
+    !     ny = size(sol%p_over_p0,2)
+    !     call write_3Darray(sol%p_over_p0, nx, ny,ndom, 'deltaL_full',group_id)
+    !     ! call write_3Darray(real(sol%phi), nx, ny,ndom, 'phi_r',group_id)
+    !     ! call write_3Darray(aimag(sol%phi), nx, ny,ndom, 'phi_i',group_id)
+    ! endif 
+    ! if (allocated(mesh%x_grid)) then 
+    !     ndom = size(mesh%x_grid,3)
+    !     nx = size(mesh%x_grid,1)
+    !     ny = size(mesh%x_grid,2)
+    !     call write_3Darray(mesh%x_grid, nx, ny,ndom, 'x_grid',group_id)
+    !     call write_3Darray(mesh%z_grid, nx, ny,ndom, 'z_grid',group_id)
+    ! endif
+    ! if (allocated(mesh%Lxc)) then 
+    !     call  write_1Darray(mesh%Lxc,mesh%ndomain,'Lxc',group_id)
+    !     call  write_1Darray(mesh%Lzc,mesh%ndomain,'Lzc',group_id)
+    !     call  write_1Darray(mesh%ac,mesh%ndomain,'ac',group_id)
+    ! endif 
     nx = size(sol%deltaL_side,1)
     ny = size(sol%deltaL_side,2)
     call write_2Darray(sol%deltaL_side, nx, ny,'deltaL',group_id)

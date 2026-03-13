@@ -6,16 +6,16 @@ public :: propa_1angle_1freq_gtpe
 contains
 
 
-subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,mesh,sol,output)
+subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,pml,flow2D,mesh,sol,output)
     use types
     use utils
     use interpo
     use fast_interp_1D
     use read_write
     use hdf5
+    use impedance_model
     implicit none
     ! input parameters
-    type(domain), intent(inout)                             :: dom
     real, intent(in)                                        :: tau
     type(real), intent(in)                                  :: f
     type(impedance), intent(inout)                          :: imp
@@ -79,37 +79,41 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
     freq%lambda = var0%c/freq%freq
     freq%k0 = 2*pi/freq%lambda
 
-    imp%Zs = sqrt(4*imp%sigmae/(-eye*freq%omega*var0%gamma*var0%rho)) + var0%c*imp%alphae/(-eye*freq%omega*4*var0%gamma)
-    imp%beta = 1/imp%Zs
-    if (imp%rigid) then
-      !totally reflective
-      imp%beta = 0
-    endif
+    ! imp%Zs = sqrt(4*imp%sigmae/(-eye*freq%omega*var0%gamma*var0%rho)) + var0%c*imp%alphae/(-eye*freq%omega*4*var0%gamma)
+    ! imp%beta = 1/imp%Zs
+    ! if (imp%rigid) then
+    !   !totally reflective
+    !   imp%beta = 0
+    ! endif
+        
+    freq%k0 = 2*pi*f/var0%c
+    freq%omega  = 2*pi*f
+    call compute_beta(imp%mode, f, imp, var0)
     ! ground height definition
-    ! allocate(H(dom%nx))
-    ! allocate(Hp(dom%nx))
-    ! allocate(Hpp(dom%nx))
+    ! allocate(H(mesh%nx))
+    ! allocate(Hp(mesh%nx))
+    ! allocate(Hpp(mesh%nx))
     ! call  prof(mesh%x,simu%hh,simu%hl,tau_rad,simu%hpos,H,Hp,Hpp)
 
     ! allocate vector for matrix resolution
     !-------------------------------------------------------------------------
     ! allocate mesh
-    allocate(z_a(dom%nz), z_b(dom%nz))
+    allocate(z_a(mesh%nz), z_b(mesh%nz))
     ! allocate pml
-    allocate(pml%sigma_a(dom%nz))
-    allocate(pml%sigmap_a(dom%nz))
-    allocate(pml%sigma_b(dom%nz))
-    allocate(pml%sigmap_b(dom%nz))
-    allocate(Apml_a(dom%nz),Apml_b(dom%nz),Bpml_a(dom%nz),Bpml_b(dom%nz))
+    allocate(pml%sigma_a(mesh%nz))
+    allocate(pml%sigmap_a(mesh%nz))
+    allocate(pml%sigma_b(mesh%nz))
+    allocate(pml%sigmap_b(mesh%nz))
+    allocate(Apml_a(mesh%nz),Apml_b(mesh%nz),Bpml_a(mesh%nz),Bpml_b(mesh%nz))
 
     ! allocate coef
-    allocate(alpha_a(dom%nz), beta_a(dom%nz),chi_a(dom%nz), gamma_a(dom%nz),intermediate1(dom%nz))
-    allocate(alphap_a(dom%nz), betap_a(dom%nz), gammap_a(dom%nz))
-    allocate(alpha_b(dom%nz), beta_b(dom%nz),chi_b(dom%nz), gamma_b(dom%nz))
-    allocate(alphap_b(dom%nz), betap_b(dom%nz), gammap_b(dom%nz))
-    allocate( A_alpha(dom%nz), B_alpha(dom%nz), A_chi(dom%nz), B_chi(dom%nz),  A_gamma(dom%nz), B_gamma(dom%nz))
-    allocate(B_l(dom%nz),B_u(dom%nz),B_d(dom%nz))
-    allocate(A_l(dom%nz),A_u(dom%nz),A_d(dom%nz))
+    allocate(alpha_a(mesh%nz), beta_a(mesh%nz),chi_a(mesh%nz), gamma_a(mesh%nz),intermediate1(mesh%nz))
+    allocate(alphap_a(mesh%nz), betap_a(mesh%nz), gammap_a(mesh%nz))
+    allocate(alpha_b(mesh%nz), beta_b(mesh%nz),chi_b(mesh%nz), gamma_b(mesh%nz))
+    allocate(alphap_b(mesh%nz), betap_b(mesh%nz), gammap_b(mesh%nz))
+    allocate( A_alpha(mesh%nz), B_alpha(mesh%nz), A_chi(mesh%nz), B_chi(mesh%nz),  A_gamma(mesh%nz), B_gamma(mesh%nz))
+    allocate(B_l(mesh%nz),B_u(mesh%nz),B_d(mesh%nz))
+    allocate(A_l(mesh%nz),A_u(mesh%nz),A_d(mesh%nz))
 
     print *, 'Module BC-SW'
 
@@ -121,46 +125,46 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
     H_a  = mesh%h(1)
     Hp_a = mesh%hp(1)
     Hpp_a = mesh%hpp(1)
-    z_a = (mesh%z*(dom%Lz - H_a)/dom%Lz) + H_a
+    z_a = (mesh%z*(mesh%Lz - H_a)/mesh%Lz) + H_a
 
     !init pml
-    pml%iza = minloc(abs(z_a-dom%Lz+pml%size*dom%dz),1)
-    if (z_a(pml%iza)<(dom%Lz-pml%size*dom%dz)) pml%iza=pml%iza+1
+    pml%iza = minloc(abs(z_a-mesh%Lz+pml%size*mesh%dz),1)
+    if (z_a(pml%iza)<(mesh%Lz-pml%size*mesh%dz)) pml%iza=pml%iza+1
     pml%sigma_a = 0.
     pml%sigmap_a = 0.
-    do ii = pml%iza, dom%nz
-        pml%sigma_a(ii) = pml%param*((z_a(ii)-dom%Lz+pml%size*dom%dz)/(pml%size*dom%dz))**pml%n
-        pml%sigmap_a(ii) = pml%param*pml%n*(z_a(ii)- dom%Lz + pml%size*dom%dz)**(pml%n-1)/(((pml%size*dom%dz)**pml%n))
+    do ii = pml%iza, mesh%nz
+        pml%sigma_a(ii) = pml%param*((z_a(ii)-mesh%Lz+pml%size*mesh%dz)/(pml%size*mesh%dz))**pml%n
+        pml%sigmap_a(ii) = pml%param*pml%n*(z_a(ii)- mesh%Lz + pml%size*mesh%dz)**(pml%n-1)/(((pml%size*mesh%dz)**pml%n))
     enddo
     Apml_a = 1./(1.+eye*pml%sigma_a/freq%omega)**2
     Bpml_a =-eye*pml%sigmap_a/freq%omega/(1+eye*pml%sigma_a/freq%omega)**3
 
     ! init alpha, beta, chi,gamma
-    alpha_a = Apml_a*dom%Lz**2./(dom%Lz-H_a)**2 + Hp_a**2*(dom%Lz-mesh%z)**2/(dom%Lz-H_a)**2
-    beta_a = Bpml_a*dom%Lz/(dom%Lz-H_a) - Hpp_a*(dom%Lz-mesh%z)/(dom%Lz-H_a) &
-            - 2*Hp_a**2*(dom%Lz-mesh%z)/(dom%Lz-H_a)**2 - 2*eye*freq%k0*Hp_a*(dom%Lz-mesh%z)/(dom%Lz-H_a)
-    chi_a =  Bpml_a*dom%Lz/(dom%Lz-H_a) + Hpp_a*(dom%Lz-mesh%z)/(dom%Lz-H_a) - &
-                      2*eye*freq%k0*Hp_a*(dom%Lz-mesh%z)/(dom%Lz-H_a)
-    gamma_a = freq%k0**2*flow2D%epsilon_eff(1,:,1)
+    alpha_a = Apml_a*mesh%Lz**2./(mesh%Lz-H_a)**2 + Hp_a**2*(mesh%Lz-mesh%z)**2/(mesh%Lz-H_a)**2
+    beta_a = Bpml_a*mesh%Lz/(mesh%Lz-H_a) - Hpp_a*(mesh%Lz-mesh%z)/(mesh%Lz-H_a) &
+            - 2*Hp_a**2*(mesh%Lz-mesh%z)/(mesh%Lz-H_a)**2 - 2*eye*freq%k0*Hp_a*(mesh%Lz-mesh%z)/(mesh%Lz-H_a)
+    chi_a =  Bpml_a*mesh%Lz/(mesh%Lz-H_a) + Hpp_a*(mesh%Lz-mesh%z)/(mesh%Lz-H_a) - &
+                      2*eye*freq%k0*Hp_a*(mesh%Lz-mesh%z)/(mesh%Lz-H_a)
+    gamma_a = freq%k0**2*flow2D%epsilon_eff(1,:)
 
     ! init alphap, betap, gammap
     alphap_a = -alpha_a/(2*eye*freq%k0)
-    betap_a = -beta_a/(2*eye*freq%k0) - 2*Hp_a*(dom%Lz-mesh%z)/(dom%Lz-H_a)
+    betap_a = -beta_a/(2*eye*freq%k0) - 2*Hp_a*(mesh%Lz-mesh%z)/(mesh%Lz-H_a)
     gammap_a = 2*eye*freq%k0 - gamma_a/(2*eye*freq%k0)
 
     ! Boundary condition on the ground v3 (cf Sak et Wes)
-    A_a = -Hp_a/(2*dom%dx)
-    B_a = (1+Hp_a**2)/(2*dom%dz)*dom%Lz/(dom%Lz-H_a)
+    A_a = -Hp_a/(2*mesh%dx)
+    B_a = (1+Hp_a**2)/(2*mesh%dz)*mesh%Lz/(mesh%Lz-H_a)
     C_a = (eye*freq%k0*sqrt(1+Hp_a**2)*imp%beta - eye*freq%k0*Hp_a)
 
     ! Init solution
     !-----------------------------------------------------------------------
-    ! allocate(sol%phi(dom%nz,1,1))
-    allocate(phi_a(dom%nz))
-    allocate(phi_b(dom%nz))
-    ! allocate(sol%phi_temp(dom%nz,1,1))
-    ! allocate(sol%deltaL(dom%nz))
-    allocate(sol%p_over_p0(dom%nz,1,1))
+    ! allocate(sol%phi(mesh%nz,1,1))
+    allocate(phi_a(mesh%nz))
+    allocate(phi_b(mesh%nz))
+    ! allocate(sol%phi_temp(mesh%nz,1,1))
+    ! allocate(sol%deltaL(mesh%nz))
+    allocate(sol%p_over_p0(mesh%nz,1))
 
     ! sol%phi = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(z_a-src%pos_z))**2)* &
     !           exp(-(1./3.)*(freq%k0*(z_a-src%pos_z))**2)
@@ -174,7 +178,7 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
     !-----------------------------------------------------------------------
     print *, "begin x loop ..."
     CALL CPU_TIME(start0)
-    do kk = 2,dom%nx-1
+    do kk = 2,mesh%nx-1
       index = (kk)/nbout+1
 
       ! init B
@@ -183,18 +187,18 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
       H_b  = mesh%h(kk)
       Hp_b = mesh%hp(kk)
       Hpp_b = mesh%hpp(kk)
-      z_b = (mesh%z*(dom%Lz - H_b)/dom%Lz) + H_b
+      z_b = (mesh%z*(mesh%Lz - H_b)/mesh%Lz) + H_b
       !init pml
-      pml%izb = minloc(abs(z_b-dom%Lz+pml%size*dom%dz),1)
-      if (z_b(pml%izb)<(dom%Lz-pml%size*dom%dz)) then
+      pml%izb = minloc(abs(z_b-mesh%Lz+pml%size*mesh%dz),1)
+      if (z_b(pml%izb)<(mesh%Lz-pml%size*mesh%dz)) then
         pml%izb=pml%izb+1
       endif
 
       pml%sigma_b = 0.
       pml%sigmap_b = 0.
-      do ii = pml%izb, dom%nz
-          pml%sigma_b(ii) = pml%param*(abs((z_b(ii)-dom%Lz+pml%size*dom%dz)/(pml%size*dom%dz)))**pml%n
-          pml%sigmap_b(ii) = pml%param*pml%n*(abs(z_b(ii)- dom%Lz + pml%size*dom%dz))**(pml%n-1)/(((pml%size*dom%dz)**pml%n))
+      do ii = pml%izb, mesh%nz
+          pml%sigma_b(ii) = pml%param*(abs((z_b(ii)-mesh%Lz+pml%size*mesh%dz)/(pml%size*mesh%dz)))**pml%n
+          pml%sigmap_b(ii) = pml%param*pml%n*(abs(z_b(ii)- mesh%Lz + pml%size*mesh%dz))**(pml%n-1)/(((pml%size*mesh%dz)**pml%n))
       enddo
       Apml_b = 1./(1+eye*pml%sigma_b/freq%omega)**2
       Bpml_b =-(eye*pml%sigmap_b/freq%omega)/((1+eye*pml%sigma_b/freq%omega)**3)
@@ -203,38 +207,38 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
       ! init alpha, beta, chi,gamma
       
       !>>>>>>>>>>>>>>>>>>>>>>>>>> without intermediate
-      alpha_b = Apml_b*dom%Lz**2./(dom%Lz-H_b)**2 + (Hp_b**2)*(dom%Lz-mesh%z)**2/((dom%Lz-H_b)**2)
+      alpha_b = Apml_b*mesh%Lz**2./(mesh%Lz-H_b)**2 + (Hp_b**2)*(mesh%Lz-mesh%z)**2/((mesh%Lz-H_b)**2)
 
-      beta_b = Bpml_b*dom%Lz/(dom%Lz-H_b) - Hpp_b*(dom%Lz-mesh%z)/(dom%Lz-H_b) &
-              - 2*Hp_b**2*(dom%Lz-mesh%z)/(dom%Lz-H_b)**2 - 2*eye*freq%k0*Hp_b*(dom%Lz-mesh%z)/(dom%Lz-H_b)
-      chi_b =  Bpml_b*dom%Lz/(dom%Lz-H_b) + Hpp_b*(dom%Lz-mesh%z)/(dom%Lz-H_b) - &
-              2*eye*freq%k0*Hp_b*(dom%Lz-mesh%z)/(dom%Lz-H_b)
+      beta_b = Bpml_b*mesh%Lz/(mesh%Lz-H_b) - Hpp_b*(mesh%Lz-mesh%z)/(mesh%Lz-H_b) &
+              - 2*Hp_b**2*(mesh%Lz-mesh%z)/(mesh%Lz-H_b)**2 - 2*eye*freq%k0*Hp_b*(mesh%Lz-mesh%z)/(mesh%Lz-H_b)
+      chi_b =  Bpml_b*mesh%Lz/(mesh%Lz-H_b) + Hpp_b*(mesh%Lz-mesh%z)/(mesh%Lz-H_b) - &
+              2*eye*freq%k0*Hp_b*(mesh%Lz-mesh%z)/(mesh%Lz-H_b)
 
-      gamma_b = freq%k0**2*flow2D%epsilon_eff(floor((kk)/nbout + 1.),:,1)
+      gamma_b = freq%k0**2*flow2D%epsilon_eff(floor((kk)/nbout + 1.),:)
 
       ! init alphap, betap, gammap
       alphap_b = -alpha_b*one_2ik0
-      betap_b = -beta_b*one_2ik0 - 2*Hp_b*(dom%Lz-mesh%z)/(dom%Lz-H_b)
+      betap_b = -beta_b*one_2ik0 - 2*Hp_b*(mesh%Lz-mesh%z)/(mesh%Lz-H_b)
       gammap_b = 2*eye*freq%k0 - gamma_b*one_2ik0
 
       ! calculate intermediate value
-      A_alpha = dom%dx*(alpha_a/3 + alpha_b/6)
-      B_alpha = dom%dx*(alpha_a/6 + alpha_b/3)
+      A_alpha = mesh%dx*(alpha_a/3 + alpha_b/6)
+      B_alpha = mesh%dx*(alpha_a/6 + alpha_b/3)
 
-      A_chi = dom%dx*(chi_a/3 + chi_b/6)
-      B_chi = dom%dx*(chi_a/6 + chi_b/3)
+      A_chi = mesh%dx*(chi_a/3 + chi_b/6)
+      B_chi = mesh%dx*(chi_a/6 + chi_b/3)
 
-      A_gamma = dom%dx*(gamma_a/3 + gamma_b/6)
-      B_gamma = dom%dx*(gamma_a/6 + gamma_b/3)
+      A_gamma = mesh%dx*(gamma_a/3 + gamma_b/6)
+      B_gamma = mesh%dx*(gamma_a/6 + gamma_b/3)
 
       ! calculate matrix coeficients
-      B_l = (alphap_b + B_alpha)/(dom%dz**2) - (betap_b + B_chi)/(2*dom%dz)
-      B_u = (alphap_b + B_alpha)/(dom%dz**2) + (betap_b + B_chi)/(2*dom%dz)
-      B_d = -2*(alphap_b + B_alpha)/(dom%dz**2) + (gammap_b + B_gamma);
+      B_l = (alphap_b + B_alpha)/(mesh%dz**2) - (betap_b + B_chi)/(2*mesh%dz)
+      B_u = (alphap_b + B_alpha)/(mesh%dz**2) + (betap_b + B_chi)/(2*mesh%dz)
+      B_d = -2*(alphap_b + B_alpha)/(mesh%dz**2) + (gammap_b + B_gamma);
 
-      A_l = (alphap_a - A_alpha)/(dom%dz**2) - (betap_a - A_chi)/(2*dom%dz)
-      A_u = (alphap_a - A_alpha)/(dom%dz**2) + (betap_a - A_chi)/(2*dom%dz)
-      A_d = -2*(alphap_a - A_alpha)/(dom%dz**2) + (gammap_a - A_gamma)
+      A_l = (alphap_a - A_alpha)/(mesh%dz**2) - (betap_a - A_chi)/(2*mesh%dz)
+      A_u = (alphap_a - A_alpha)/(mesh%dz**2) + (betap_a - A_chi)/(2*mesh%dz)
+      A_d = -2*(alphap_a - A_alpha)/(mesh%dz**2) + (gammap_a - A_gamma)
 
 
       CALL CPU_TIME(finish)
@@ -244,8 +248,8 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
 
       ! boundary condition v3 saak et Wes
       ! !>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>>
-      A_b = -Hp_b/(2*dom%dx)
-      B_b = (1+Hp_b**2)/(2*dom%dz)*dom%Lz/(dom%Lz-H_b)
+      A_b = -Hp_b/(2*mesh%dx)
+      B_b = (1+Hp_b**2)/(2*mesh%dz)*mesh%Lz/(mesh%Lz-H_b)
       C_b = (eye*freq%k0*sqrt(1+Hp_b**2)*imp%beta - eye*freq%k0*Hp_b)
 
       intermediate2 = 1/(3*B_a-C_a)
@@ -278,13 +282,13 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
       ! phi_a = sol%phi
       ! ! A*phi(a) 
       ! sol%phi_temp(2) = A_d(2)*sol%phi(2) + A_u(2)*sol%phi(3)
-      ! sol%phi_temp(3:dom%nz-1) = A_l(3:dom%nz-1)*sol%phi(2:dom%nz-2) + A_d(3:dom%nz-1)*sol%phi(3:dom%nz-1) &
-      !     & + A_u(3:dom%nz-1)*sol%phi(4:dom%nz)
-      ! sol%phi_temp(dom%nz) = A_l(dom%nz)*sol%phi(dom%nz-1) + A_d(dom%nz)*sol%phi(dom%nz)
+      ! sol%phi_temp(3:mesh%nz-1) = A_l(3:mesh%nz-1)*sol%phi(2:mesh%nz-2) + A_d(3:mesh%nz-1)*sol%phi(3:mesh%nz-1) &
+      !     & + A_u(3:mesh%nz-1)*sol%phi(4:mesh%nz)
+      ! sol%phi_temp(mesh%nz) = A_l(mesh%nz)*sol%phi(mesh%nz-1) + A_d(mesh%nz)*sol%phi(mesh%nz)
       !
       !
       ! sol%phi_temp(2) = sol%phi_temp(2) + (O_CL*A_l(2) - S_CL*B_l(2))*phi_abarre
-      ! call res_trid(sol%phi_temp(2:dom%nz),B_l(3:dom%nz), B_d(2:dom%nz), B_u(2:dom%nz-1),dom%nz-1)
+      ! call res_trid(sol%phi_temp(2:mesh%nz),B_l(3:mesh%nz), B_d(2:mesh%nz), B_u(2:mesh%nz-1),mesh%nz-1)
       !
       ! sol%phi = sol%phi_temp
       ! phi_a(1) = M_CL/L_CL*phi_a(2) + P_CL/L_CL*phi_a(3) + &
@@ -293,17 +297,17 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
       ! sol%phi(1) = Q_CL/L_CL*phi_a(2) + T_CL/L_CL*phi_a(3) + &
       !     R_CL/L_CL*sol%phi(2) + U_CL/L_CL*sol%phi(3) + S_CL/L_CL*phi_abarre
       !
-      ! sol%phi(dom%nz) = 0
+      ! sol%phi(mesh%nz) = 0
 
       ! A*phi(a) 
       phi_a = phi_b
       phi_b(2) = A_d(2)*phi_a(2) + A_u(2)*phi_a(3)
-      phi_b(3:dom%nz-1) = A_l(3:dom%nz-1)*phi_a(2:dom%nz-2) + A_d(3:dom%nz-1)*phi_a(3:dom%nz-1) &
-          & + A_u(3:dom%nz-1)*phi_a(4:dom%nz)
-      phi_b(dom%nz) = A_l(dom%nz)*phi_a(dom%nz-1) + A_d(dom%nz)*phi_a(dom%nz)
+      phi_b(3:mesh%nz-1) = A_l(3:mesh%nz-1)*phi_a(2:mesh%nz-2) + A_d(3:mesh%nz-1)*phi_a(3:mesh%nz-1) &
+          & + A_u(3:mesh%nz-1)*phi_a(4:mesh%nz)
+      phi_b(mesh%nz) = A_l(mesh%nz)*phi_a(mesh%nz-1) + A_d(mesh%nz)*phi_a(mesh%nz)
       phi_b(2) = phi_b(2) + (O_CL*A_l(2) - S_CL*B_l(2))*phi_abarre
 
-      call res_trid(phi_b(2:dom%nz),B_l(3:dom%nz), B_d(2:dom%nz), B_u(2:dom%nz-1),dom%nz-1)
+      call res_trid(phi_b(2:mesh%nz),B_l(3:mesh%nz), B_d(2:mesh%nz), B_u(2:mesh%nz-1),mesh%nz-1)
 
       phi_a(1) = M_CL/L_CL*phi_a(2) + P_CL/L_CL*phi_a(3) + &
         N_CL/L_CL*phi_b(2) + K_CL/L_CL*phi_b(3) + O_CL/L_CL*phi_abarre
@@ -311,7 +315,7 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
       phi_b(1) = Q_CL/L_CL*phi_a(2) + T_CL/L_CL*phi_a(3) + &
           R_CL/L_CL*phi_b(2) + U_CL/L_CL*phi_b(3) + S_CL/L_CL*phi_abarre
 
-      phi_b(dom%nz) = 0
+      phi_b(mesh%nz) = 0
       CALL CPU_TIME(finish)
       Tsolve = Tsolve + (finish-start1)
       CALL CPU_TIME(start1)
@@ -320,11 +324,11 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
      ! interpolation on receivers 
       ! if (kk>=2) then
       !   ! Interpolation for carto
-      !   do ii=1,dom%nz
+      !   do ii=1,mesh%nz
       !   sol%deltaL(ii) =  20*log10(MAX(abs(sol%phi(ii)/sqrt(mesh%xi(kk))*exp(eye*freq%k0*mesh%xi(kk)))* &
       !                                       & sqrt(mesh%xi(kk-1)**2 +(z_b(ii)-src%pos_z)**2),1e-10))
       !   enddo
-      !   zb_coarse = (mesh%eta_coarse*(dom%Lz-H_b)/dom%Lz)+H_b
+      !   zb_coarse = (mesh%eta_coarse*(mesh%Lz-H_b)/mesh%Lz)+H_b
       !
       !   call interplog(z_b,sol%deltaL,zb_coarse,sol%deltaL_vect(kk,:))
       !   call interplog(z_b,sol%deltaL,output%heights+H_b,sol%receiver(kk,:))
@@ -334,8 +338,8 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
 
       !<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         ! Compute delta L
-        sol%p_over_p0(:,1,1) =abs(sqrt(mesh%x(kk)**2+(z_b-abs_source_height)**2)*phi_b(:)/sqrt(mesh%x(kk))*exp(eye*freq%k0*mesh%x(kk)))
-        zb_coarse = (mesh%z_coarse*(dom%Lz_coarse-h_b)/dom%Lz_coarse)+h_b
+        sol%p_over_p0(:,1) =abs(sqrt(mesh%x(kk)**2+(z_b-abs_source_height)**2)*phi_b(:)/sqrt(mesh%x(kk))*exp(eye*freq%k0*mesh%x(kk)))
+        zb_coarse = (mesh%z_coarse*(mesh%Lz_coarse-h_b)/mesh%Lz_coarse)+h_b
 
         ! print *, sol%p_over_p0(10)
         ! Interpolation for different receiver and planes 
@@ -344,13 +348,13 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
         if (output%side) then
             ! call interpcomplextoreal(z_b,sol%p_over_p0(:,1,1),zb_coarse,sol%deltaL_vect(kk,:))
             ! call interp2(z_b,sol%p_over_p0(:,1,1),mesh%z_coarse,sol%deltaL_side_intermediate(kk,:))
-            call linear_interp(sol%p_over_p0(:,1,1), z_b, mesh%z_coarse,sol%deltaL_side_intermediate(kk,:))
+            call linear_interp(sol%p_over_p0(:,1), z_b, mesh%z_coarse,sol%deltaL_side_intermediate(kk,:))
                     ! sol%deltaL_side_intermediate(kk,:) = 20*log10(MAX(sol%deltaL_side_intermediate(kk,:),1e-10))
         end if 
 
         ! call interp2(z_b,sol%p_over_p0(:,1,1),output%heights + H_b,sol%deltaL_rec_intermediate(kk,:))
-        call linear_interp(sol%p_over_p0(:,1,1),z_b,output%heights + H_b,sol%deltaL_rec_intermediate(kk,:))
-        ! if (kk<dom%nx)  then
+        call linear_interp(sol%p_over_p0(:,1),z_b,output%heights + H_b,sol%deltaL_rec_intermediate(kk,:))
+        ! if (kk<mesh%nx)  then
         !     ! interpolation at given point to construct final plane
         !     !--------------------------------------------------------------
         !     ! CALL CPU_TIME(start_interpp)
@@ -441,7 +445,7 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,dom,pml,flow2D,m
 
 
     if (output%side) then
-        do ii=1,dom%nz_coarse
+        do ii=1,mesh%nz_coarse
         ! call interp2(mesh%x,sol%deltaL_side_intermediate(:,ii),mesh%x_coarse,sol%deltaL_side(:,ii))
         call linear_interp(sol%deltaL_side_intermediate(:,ii),mesh%x,mesh%x_coarse,sol%deltaL_side(:,ii))
         enddo

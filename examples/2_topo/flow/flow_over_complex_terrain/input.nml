@@ -7,12 +7,12 @@ rho0=1.2
 gamma0=1.4
 
 ! Frequencies 
-nb_frequencies=1
-frequencies(1)=50
+nb_frequencies=2
+frequencies(1)=50,100
 
 ! Angles 
-nb_tau=1
-tau(1)=0
+nb_tau=2
+tau(1)=0,10
 
 ! Domain definition 
 Lx1=3000.0
@@ -20,7 +20,7 @@ Lx2=500.0
 Ly1=1000.0
 Ly2=1000.0
 Lz=200
-source_height=10
+source_height=15
 
 
 ! type of PE model 
@@ -43,9 +43,9 @@ pml_size=30
 pml_param=50000.0
 pml_n=2.5
 ! impedance
+impedance_mode = 2
 impedance_sigmae=50000.0
 impedance_alphae=100.0
-impedance_rigid=.false.
 
 ! External Flow 
 !------------------------------------------------------------------------------

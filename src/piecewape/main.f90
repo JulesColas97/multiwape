@@ -8,7 +8,7 @@ use read_write
 use hdf5
 use wape
 use gtpe
-use inititalize_mesh
+use create_mesh
 use initialize_flow
 
 
@@ -16,17 +16,17 @@ implicit none
 ! character(len=40)                               :: case_name
 type(simulation)                                :: simu
 type(output_parameters)                         :: output
-type(domain)                                    :: dom
+! type(domain)                                    :: dom
 type(frequency)                                 :: freq
 type(impedance)                                 :: imp
 type(variables_0)                               :: var0
 type(perfectly_matched_layer)                   :: pml
-type(mesh_2D)                                   :: mesh
+! type(mesh_2D)                                   :: mesh
 type(solve)                                     :: M
 type(solution)                                  :: sol
 type(meanflow3D)                                :: flow3D
 type(terrain_elevation)                         :: terrain2D
-type(meanflow2D)                                :: flow2D
+! type(meanflow2D)                                :: flow2D
 
 real, allocatable,dimension(:)                  :: frequencies
 real, allocatable,dimension(:)                  :: angles
@@ -56,7 +56,8 @@ do kk = 1,size(simu%tau)
     print*, '==================='
     print*, 'init propa angle : ', simu%tau(kk)
     ! init domain and coarse mesh for recording
-    call init_domain(simu%tau(kk), simu, terrain2D, mesh, dom, output)
+    ! call init_domain(simu%tau(kk), simu, terrain2D, mesh, dom, output)
+    call init_coarse_mesh(simu%tau(kk), simu, terrain2D, output)
 
     print*, "test end"
     ! initiliaze output file
@@ -71,10 +72,10 @@ do kk = 1,size(simu%tau)
     ! Initialize 2D Flow 
     !-------------------------------------------------------------------------
     ! interpolation of the meanflow over the coarse grid
-    call init_meanflow(kk,simu,mesh,flow3D,flow2D,dom%nx_coarse,dom%nz_coarse,var0%c)
+    call init_meanflow(kk,simu,mesh,flow3D,mesh%nx_coarse,mesh%nz_coarse,var0%c)
 
     ! write 2D inetrpolated meanflow in h5 file
-    call  write_2Dflow(flow2D%u(1,:,:), flow2D%c(1,:,:), flow2D%x, flow2D%z, simu%tau(kk))
+    call  write_2Dflow(flow2D%u(:,:), flow2D%c(:,:), flow2D%x, flow2D%z, simu%tau(kk))
     print*, 'mean flow written'
 
     !deallocate flow
@@ -90,31 +91,33 @@ do kk = 1,size(simu%tau)
         print*, '-------------------'
         print*, 'start propa for frequency: ', simu%frequencies(ii)
         ! initialize mesh for propa at one frequency
+        ! call init_mesh(simu%tau(kk), simu%frequencies(ii),&
+        !                 var0%c,simu, terrain2D, mesh, dom,pml,output%dout)
+        
         call init_mesh(simu%tau(kk), simu%frequencies(ii),&
-                        var0%c,simu, terrain2D, mesh, dom,pml,output%dout)
+                        var0%c,simu, terrain2D, pml,output%dout)
 
         ! nbout for the meanflow interpolation over a coarse grid
-        output%nbout = ceiling(output%dout/dom%dx)
+        output%nbout = ceiling(output%dout/mesh%dx)
         
         ! interpolation of the meanflow over the coarse grid
         !-------------------------------------------------------------------------
-        print*,  'interp meanflow...'
-        call init_meanflow_freq(kk,simu,mesh,flow2D,output%nbout,dom%nx,dom%nz,var0%c)
+        ! print*,  'interp meanflow...'
         
         ! Init vector for solution
         !-----------------------------------------------------------------------
         print*, "init receiver"
-        call init_receiver(simu%tau(kk), output, sol, dom)
+        call init_receiver(simu%tau(kk), output, sol)
         
         ! perform PE resolution
         !-----------------------------------------------------------------------
-        print*, simu%source_height
         if (simu%pe_model /= 5) then 
             call  propa_1angle_1freq(var0,simu%tau(kk),simu%frequencies(ii),&
-                            simu%pe_model,simu%source_height,imp,dom,pml,flow2D, mesh, sol, output)
+                            simu%pe_model,simu%source_height,imp,pml, sol, output)
         else if (simu%pe_model == 5) then 
+           call init_meanflow_freq(simu%pe_model,mesh,output%nbout,mesh%nx,mesh%nz,var0%c,1)
            call propa_1angle_1freq_gtpe(var0, simu%tau(kk), simu%frequencies(ii),&
-                    simu%source_height, imp, dom, pml, flow2D, mesh, sol, output)
+                    simu%source_height, imp, pml, flow2D, mesh, sol, output)
         end if
         
         ! ! Interpolation over X dimension for carto
@@ -138,7 +141,7 @@ do kk = 1,size(simu%tau)
           call write_side2(simu%case_name,simu%tau(kk),simu%frequencies(ii),sol, mesh)
         endif 
         
-        call write_receiver(simu%case_name,simu%tau(kk),simu%frequencies(ii),dom%nx_coarse,&
+        call write_receiver(simu%case_name,simu%tau(kk),simu%frequencies(ii),mesh%nx_coarse,&
                       & output%heights, sol%deltaL_rec)
         ! 
         ! call  write_planes(simu%case_name,simu%tau(kk),simu%frequencies(ii),sol,output)
@@ -154,31 +157,28 @@ do kk = 1,size(simu%tau)
         deallocate(sol%deltaL_rec_intermediate)
         
         ! deallocate mesh
-        deallocate(mesh%x)
-        deallocate(mesh%z)
-        deallocate(mesh%x_grid)
-        deallocate(mesh%z_grid)
-        if (simu%pe_model==5) then
-            deallocate(mesh%h)
-            deallocate(mesh%hp)
-            deallocate(mesh%hpp)
-        else
-            deallocate(mesh%xc)
-            deallocate(mesh%zc)
-            deallocate(mesh%ac)
-            deallocate(mesh%Lxc)
-            deallocate(mesh%Lzc)
-            deallocate(mesh%nxc)
-            deallocate(mesh%nzc)
-            deallocate(mesh%connectivity)
-        end if
+
+        call clean_mesh(simu%pe_model)
+        ! deallocate(mesh%x)
+        ! deallocate(mesh%z)
+        ! deallocate(mesh%x_grid)
+        ! deallocate(mesh%z_grid)
+        ! if (simu%pe_model==5) then
+        !     deallocate(mesh%h)
+        !     deallocate(mesh%hp)
+        !     deallocate(mesh%hpp)
+        ! else
+        !     deallocate(mesh%xc)
+        !     deallocate(mesh%zc)
+        !     deallocate(mesh%ac)
+        !     deallocate(mesh%Lxc)
+        !     deallocate(mesh%Lzc)
+        !     deallocate(mesh%nxc)
+        !     deallocate(mesh%nzc)
+        !     deallocate(mesh%connectivity)
+        ! end if
         
         !deallocate flow
-        deallocate(flow2D%h10)
-        deallocate(flow2D%h12)
-        deallocate(flow2D%h20)
-        deallocate(flow2D%h22)
-        deallocate(flow2D%m)
         if (simu%pe_model ==5 ) then 
             deallocate(flow2D%epsilon_eff)
         end if 
@@ -201,23 +201,28 @@ do kk = 1,size(simu%tau)
     ! end loop over frequency
     !##########################################################################
     ! deallocate mesh
-    deallocate(mesh%x_coarse)
-    deallocate(mesh%z_coarse)
-    deallocate(mesh%x_coarse_grid)
-    deallocate(mesh%z_coarse_grid)
-    deallocate(mesh%h_coarse)
-    deallocate(mesh%x_rec_grid)
-    deallocate(mesh%z_rec_grid)
-    
-    if (terrain2D%ext) then 
-        deallocate(mesh%hKnot)
-        deallocate(mesh%htx)
-    end if 
-    
+    ! deallocate(mesh%x_coarse)
+    ! deallocate(mesh%z_coarse)
+    ! deallocate(mesh%x_coarse_grid)
+    ! deallocate(mesh%z_coarse_grid)
+    ! deallocate(mesh%h_coarse)
+    ! deallocate(mesh%x_rec_grid)
+    ! deallocate(mesh%z_rec_grid)
+    !
+    ! if (terrain2D%ext) then 
+    !     deallocate(mesh%hKnot)
+    !     deallocate(mesh%htx)
+    ! end if 
+    call clean_coarse_mesh(terrain2D%ext)
+
+
     if (simu%external_flow) then 
     deallocate(flow2D%uKnot)
     deallocate(flow2D%utx)
     deallocate(flow2D%uty)
+    deallocate(flow2D%wKnot)
+    deallocate(flow2D%wtx)
+    deallocate(flow2D%wty)
     deallocate(flow2D%cKnot)
     deallocate(flow2D%ctx)
     deallocate(flow2D%cty)

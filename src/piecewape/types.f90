@@ -36,24 +36,47 @@ module types
     end type simulation
 
     ! 2D mesh parameters
-    type domain
-        integer                             :: nx                               ! number of point in x
-        integer                             :: nz                               ! number of point in z
-        real                                :: dx                               ! grid step
-        real                                :: dz                               ! grid step
-        real                                :: Lx                               ! x dimension
-        real                                :: Lz                               ! z dimension
-        real                                :: x0                               ! source position
-        real                                :: z0                               ! source position
-        ! parameter for recording mesh
-        integer                             :: nx_coarse
-        integer                             :: nz_coarse
-        real                                :: Lx_coarse
-        real                                :: Lz_coarse
-    end type domain
+    ! type domain
+    !     integer                             :: nx                               ! number of point in x
+    !     integer                             :: nz                               ! number of point in z
+    !     real                                :: dx                               ! grid step
+    !     real                                :: dz                               ! grid step
+    !     real                                :: Lx                               ! x dimension
+    !     real                                :: Lz                               ! z dimension
+    !     real                                :: x0                               ! source position
+    !     real                                :: z0                               ! source position
+    !     ! parameter for recording mesh
+    !     integer                             :: nx_coarse
+    !     integer                             :: nz_coarse
+    !     real                                :: Lx_coarse
+    !     real                                :: Lz_coarse
+    ! end type domain
 
     ! 2D mesh vector
+    ! type mesh_2D
+    !     real, allocatable, dimension(:)         :: x, x_coarse
+    !     real, allocatable, dimension(:)         :: z, z_coarse
+    !     real, allocatable, dimension(:,:)       :: x_coarse_grid
+    !     real, allocatable, dimension(:,:)       :: z_coarse_grid
+    !     real, allocatable, dimension(:,:)       :: x_rec_grid
+    !     real, allocatable, dimension(:,:)       :: z_rec_grid
+    !
+    !     real, allocatable, dimension(:)         :: h, hp, hpp
+    !     real, allocatable, dimension(:)         :: h_coarse
+    !     real, allocatable,dimension(:)          :: hKnot, htx
+    !
+    !     real, allocatable, dimension(:,:,:)     :: x_grid
+    !     real, allocatable, dimension(:,:,:)     :: z_grid
+    !     real, allocatable, dimension(:)         :: xc,zc,ac,Lxc,Lzc
+    !     logical, allocatable, dimension(:,:)    :: connectivity
+    !     integer, allocatable, dimension(:)      :: nxc,nzc
+    !     integer                                 :: nxmax, nzmax, ndomain
+    ! end type mesh_2D
+    
     type mesh_2D
+        integer                             :: nx, nz, nx_coarse, nz_coarse
+        real                                :: dx, dz, Lx, Lz, Lx_coarse, Lz_coarse, x0, z0
+
         real, allocatable, dimension(:)         :: x, x_coarse
         real, allocatable, dimension(:)         :: z, z_coarse
         real, allocatable, dimension(:,:)       :: x_coarse_grid
@@ -61,17 +84,22 @@ module types
         real, allocatable, dimension(:,:)       :: x_rec_grid
         real, allocatable, dimension(:,:)       :: z_rec_grid
         
+        ! terrain elevation 
         real, allocatable, dimension(:)         :: h, hp, hpp
         real, allocatable, dimension(:)         :: h_coarse
         real, allocatable,dimension(:)          :: hKnot, htx
         
-        real, allocatable, dimension(:,:,:)     :: x_grid
-        real, allocatable, dimension(:,:,:)     :: z_grid
+
+        real, allocatable, dimension(:,:)     :: x_grid
+        real, allocatable, dimension(:,:)     :: z_grid
+
+        ! multi domain parameters 
         real, allocatable, dimension(:)         :: xc,zc,ac,Lxc,Lzc
         logical, allocatable, dimension(:,:)    :: connectivity
         integer, allocatable, dimension(:)      :: nxc,nzc
         integer                                 :: nxmax, nzmax, ndomain
     end type mesh_2D
+
 
     !impedance parameters
     type impedance
@@ -109,17 +137,18 @@ module types
 
     ! 2D fields for the mean flow
     type meanflow2D
-        logical                             :: ext
+        logical                             :: ext, uniform, logarithmic
         character(len=100)                  :: fdir                             ! directory for 2D data
         character(len=100)                  :: fname                            ! namle of h5 file
         real, allocatable, dimension (:)    :: utx, uty, ctx, cty, wtx, wty
         real, allocatable, dimension(:,:)   :: uKnot, wKnot
         real, allocatable, dimension(:,:)   :: cKnot
-        real, allocatable,dimension(:,:,:)  :: u, v, w, c, epsilon, epsilon_eff, gamma, tau, m, n, n_eff ! flow quantities
-        real, allocatable,dimension(:,:,:)  :: h10,h12,h20,h22 ! flow quantities
+        real, allocatable,dimension(:,:)    :: u, v, w, c, epsilon, epsilon_eff, gamma, tau, m, n, n_eff ! flow quantities
+        real, allocatable,dimension(:,:)    :: h10,h12,h20,h22 ! flow quantities
 
         real, allocatable,dimension(:,:)    :: x, z                             ! coarse grid
         real                                :: Xs, Ys, Zs                ! WT position
+        real                                :: u0
     end type meanflow2D
 
     ! state varibales
@@ -181,8 +210,8 @@ module types
     type solution
         complex, allocatable,dimension(:)       :: u
         complex, allocatable,dimension(:)       :: phi_temp,phi_m1, phi_p1
-        complex, allocatable,dimension(:,:,:)   :: phi_vect, phi
-        real, allocatable,dimension(:,:,:)      :: p_over_p0
+        complex, allocatable,dimension(:,:)   :: phi_vect, phi
+        real, allocatable,dimension(:,:)      :: p_over_p0
         complex, allocatable,dimension(:,:)     :: p_vect
         real, allocatable,dimension(:,:)        :: deltaL_side, deltaL_side_intermediate
         real, allocatable,dimension(:,:)        :: deltaL_rec, deltaL_rec_intermediate

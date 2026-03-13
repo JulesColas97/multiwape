@@ -1,10 +1,16 @@
-module inititalize_mesh
+module create_mesh
+    use types
 
     implicit none
-
-    public :: init_domain
+    public :: init_coarse_mesh
+    public :: clean_coarse_mesh
     public :: init_mesh
     public :: init_receiver
+    public :: x_grid
+    public :: z_grid
+
+    type(mesh_2D) :: mesh 
+
 contains
 
     !! @brief define the parameters and the mesh of the 2D simulation coreseponding to the kk angle
@@ -19,7 +25,7 @@ contains
     !! @param[inout]    mesh: the 2D mesh coresponding to tau propagation
     !! @param[inout]    dom: parameters of the 2D mesh coresponding to the kk angles
     !! @return
-    subroutine init_domain(tau,simu,terrain2D,mesh,dom,output)
+    subroutine init_coarse_mesh(tau,simu,terrain2D, output)
         use types
         use utils 
         use interpo
@@ -28,8 +34,6 @@ contains
         type(simulation), intent(in)                            :: simu
         type(terrain_elevation), intent(in)                     :: terrain2D
         real, intent(in)                                        :: tau
-        type(mesh_2D), intent(inout)                            :: mesh
-        type(domain), intent(inout)                             :: dom
         type(output_parameters), intent(in) :: output
 
 
@@ -46,36 +50,36 @@ contains
         ! define size 2D domain from 3D dimension and angle
         ! ---------------------------------------------------------------------
         if (tau_rad == 0) then
-            dom%Lx = simu%Lx1
+            mesh%Lx = simu%Lx1
         elseif (tau_rad == -pi) then
-            dom%Lx = simu%Lx2
+            mesh%Lx = simu%Lx2
         elseif (tau_rad == pi/2) then
-            dom%Lx = simu%Ly1     
+            mesh%Lx = simu%Ly1     
         elseif (tau_rad == -pi/2) then
-            dom%Lx = simu%Ly2
+            mesh%Lx = simu%Ly2
         elseif (-pi/2<tau_rad .and.  tau_rad<0) then
-            dom%Lx = min(simu%Lx1/abs(cos(tau_rad)),simu%Ly2/abs(sin(tau_rad)))
+            mesh%Lx = min(simu%Lx1/abs(cos(tau_rad)),simu%Ly2/abs(sin(tau_rad)))
         elseif (0<tau_rad .and.  tau_rad<pi/2) then
-            dom%Lx = min(simu%Lx1/abs(cos(tau_rad)),simu%Ly1/abs(sin(tau_rad)))
+            mesh%Lx = min(simu%Lx1/abs(cos(tau_rad)),simu%Ly1/abs(sin(tau_rad)))
         elseif (pi/2<tau_rad .and.  tau_rad<pi) then
-            dom%Lx = min(simu%Lx2/abs(cos(tau_rad)),simu%Ly1/abs(sin(tau_rad)))
+            mesh%Lx = min(simu%Lx2/abs(cos(tau_rad)),simu%Ly1/abs(sin(tau_rad)))
         elseif (-pi<tau_rad .and.  tau_rad<-pi/2) then
-            dom%Lx = min(simu%Lx2/abs(cos(tau_rad)),simu%Ly2/abs(sin(tau_rad)))
+            mesh%Lx = min(simu%Lx2/abs(cos(tau_rad)),simu%Ly2/abs(sin(tau_rad)))
         end if
 
         ! create X vector
         ! ---------------------------------------------------------------------
-        dom%Lx_coarse = dom%Lx+2*simu%domain_step
-        dom%nx_coarse = floor(dom%Lx_coarse/output%dout)
+        mesh%Lx_coarse = mesh%Lx+2*simu%domain_step
+        mesh%nx_coarse = floor(mesh%Lx_coarse/output%dout)
         
-        allocate(mesh%x_coarse(dom%nx_coarse))
-        do ii = 1, dom%nx_coarse
+        allocate(mesh%x_coarse(mesh%nx_coarse))
+        do ii = 1, mesh%nx_coarse
         mesh%x_coarse(ii) = output%dout*(ii -1)
         enddo
 
         ! create Terrain elevation 
         ! ---------------------------------------------------------------------
-        allocate(mesh%H_coarse(dom%nx_coarse))
+        allocate(mesh%H_coarse(mesh%nx_coarse))
         ! compute terrain height 
         if (terrain2D%ext .eqv. .true.) then 
             print*, "Interpolate terrain elevation from file"
@@ -90,58 +94,77 @@ contains
         endif 
 
 
-
         ! create Z vector 
         ! ---------------------------------------------------------------------
         ! add heigh of the terrain (warning if terrain goes bellow zero this is not accounted for)
         z_min = minval(mesh%h_coarse)
         z_max = maxval(mesh%h_coarse) +simu%Lz
+        mesh%Lz_coarse = z_max - z_min
         
-        dom%Lz_coarse = z_max - z_min
-        ! simu%Lz + maxval(mesh%h_coarse)
-        ! if (simu%multi_domain) then 
-        !     dom%Lz_coarse = simu%Lz + maxval(mesh%h_coarse)
-        ! else
-        !     dom%Lz_coarse = simu%Lz
-        ! end if 
-
-        dom%nz_coarse =  floor(dom%Lz_coarse/output%dout) + 1
-        allocate(mesh%z_coarse(dom%nz_coarse))
-        do ii = 1, dom%nz_coarse
+        mesh%nz_coarse =  floor(mesh%Lz_coarse/output%dout) + 1
+        allocate(mesh%z_coarse(mesh%nz_coarse))
+        do ii = 1, mesh%nz_coarse
             mesh%z_coarse(ii) = output%dout*(ii-1) + z_min
         enddo
 
         ! Create coarse mesh for Side interpolation
         ! ---------------------------------------------------------------------
-        allocate(mesh%x_coarse_grid(dom%nx_coarse, dom%nz_coarse))
-        allocate(mesh%z_coarse_grid(dom%nx_coarse, dom%nz_coarse))
+        allocate(mesh%x_coarse_grid(mesh%nx_coarse, mesh%nz_coarse))
+        allocate(mesh%z_coarse_grid(mesh%nx_coarse, mesh%nz_coarse))
 
-        do ii = 1, dom%nz_coarse 
+        do ii = 1, mesh%nz_coarse 
             mesh%x_coarse_grid(:,ii) = mesh%x_coarse
         enddo
 
-        do ii = 1, dom%nx_coarse
-        ! if (simu%pe_model == 5) then 
-        !     mesh%z_coarse_grid(ii,:) = mesh%h_coarse(ii) + mesh%z_coarse*(dom%Lz_coarse - mesh%h_coarse(ii))/dom%Lz_coarse
-        ! else
+        do ii = 1, mesh%nx_coarse
             mesh%z_coarse_grid(ii,:) =  mesh%z_coarse
-        ! end if 
         enddo 
         
         ! Create grid for receiver interpolation
         ! ---------------------------------------------------------------------
-        allocate(mesh%x_rec_grid(dom%nx_coarse, output%nb_receiver))
-        allocate(mesh%z_rec_grid(dom%nx_coarse, output%nb_receiver))
+        allocate(mesh%x_rec_grid(mesh%nx_coarse, output%nb_receiver))
+        allocate(mesh%z_rec_grid(mesh%nx_coarse, output%nb_receiver))
 
         do ii = 1, output%nb_receiver 
             mesh%x_rec_grid(:,ii) = mesh%x_coarse
         enddo
 
-        do ii = 1, dom%nx_coarse 
+        do ii = 1, mesh%nx_coarse 
             mesh%z_rec_grid(ii,:) = output%heights + mesh%h_coarse(ii)
         enddo
-    end subroutine init_domain
+    end subroutine
 
+
+    subroutine clean_coarse_mesh(terrain2D_ext)
+        logical, intent(in) :: terrain2D_ext
+
+        deallocate(mesh%x_rec_grid) 
+        deallocate(mesh%z_rec_grid) 
+        deallocate(mesh%x_coarse_grid) 
+        deallocate(mesh%z_coarse_grid) 
+        deallocate(mesh%x_coarse) 
+        deallocate(mesh%z_coarse) 
+        deallocate(mesh%h_coarse) 
+        if (terrain2D_ext .eqv. .true.) then 
+            deallocate(mesh%hKnot)
+            deallocate(mesh%htx)
+        endif 
+    end subroutine 
+
+
+    function x_grid(ix, iz, idom) result(x)
+        integer, intent(in)  :: ix, iz, idom
+        real :: x
+            x = mesh%xc(idom) + (ix -1) * mesh%dx * cos(mesh%ac(idom)) & 
+                - (iz-1)*mesh%dz*sin(mesh%ac(idom))
+    end function
+
+    function z_grid(ix, iz, idom) result(z)
+        integer, intent(in)  :: ix, iz, idom
+        real :: z
+            z = mesh%zc(idom) + (ix -1) * mesh%dx * sin(mesh%ac(idom)) &
+                +(iz-1)*mesh%dz*cos(mesh%ac(idom))
+    end function
 
     !! @brief Create the computing mesh for a given frequency and angle
     !!
@@ -152,9 +175,9 @@ contains
     !! @param [in]      c0 : sound sped
     !! @param [in]      simu: parameters of the global simulation
     !! @param[inout]    mesh: the 2D mesh coresponding to the computed angle
-    !! @param[inout]    dom: parameters of the 2D mesh coresponding to the angle computed
+    !! @param[inout]    mesh: parameters of the 2D mesh coresponding to the angle computed
     !! @return
-    subroutine init_mesh(tau,freq,c0,simu,terrain2D, mesh,dom,pml,dout)
+    subroutine init_mesh(tau,freq,c0,simu,terrain2D,pml,dout)
         use types
         use utils
         use interpo
@@ -164,8 +187,6 @@ contains
         type(simulation), intent(in)                            :: simu
         type(terrain_elevation), intent(in)                     :: terrain2D
         real, intent(in)                                        :: tau,freq,c0
-        type(mesh_2D), intent(inout)                            :: mesh
-        type(domain), intent(inout)                             :: dom
         type(perfectly_matched_layer), intent(in)               :: pml
         real, intent(in)                                        :: dout
 
@@ -180,19 +201,19 @@ contains
         end if 
 
         ! define solving mesh quantities
-        dom%dx = simu%cfl*c0/freq
-        if (dom%dx> dout) then
-            dom%dx = dout
+        mesh%dx = simu%cfl*c0/freq
+        if (mesh%dx> dout) then
+            mesh%dx = dout
         endif
-        dom%dz = dom%dx
+        mesh%dz = mesh%dx
 
         ! add pml on top of the domain
-        dom%Lz = simu%Lz + pml%size*dom%dz
+        mesh%Lz = simu%Lz + pml%size*mesh%dz
 
         if (simu%multi_domain) then 
             print*, "Initialize with multi domain"
             ! compute number of domain 
-            mesh%ndomain = floor(dom%Lx/simu%domain_step) + 1 
+            mesh%ndomain = floor(mesh%Lx/simu%domain_step) + 1 
 
             ! compute characteristic of each domain 
             allocate(mesh%xc(mesh%ndomain+1)) ! to compute the last angle 
@@ -204,9 +225,9 @@ contains
             allocate(mesh%ac(mesh%ndomain))
 
             ! set th initial  x coordinate of each sub domain 
-            do ii = 1, mesh%ndomain+1 
+            do ii = 1, mesh%ndomain+1
             mesh%xc(ii) = simu%domain_step * (ii-1)
-            enddo 
+            enddo
 
             ! set the initial  z coordinate  of each subdomain 
             if (terrain2D%ext .eqv. .true.) then 
@@ -228,12 +249,12 @@ contains
             ! correction of domain length for overlapping
             ! see thesis from arthur guibard 
             ii=1
-            mesh%Lzc(ii) = dom%Lz ! - mesh%zc(ii)
+            mesh%Lzc(ii) = mesh%Lz ! - mesh%zc(ii)
             if (mesh%ac(ii+1)<mesh%ac(ii)) then 
                 mesh%Lxc(ii) = mesh%Lxc(ii) + tan(mesh%ac(ii) - mesh%ac(ii+1))*mesh%Lzc(ii)
             end if 
-            mesh%nxc(ii) = floor(mesh%Lxc(ii)/dom%dx) + 10
-            mesh%nzc(ii) = floor(mesh%Lzc(ii)/dom%dz) + 10
+            mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 10
+            mesh%nzc(ii) = floor(mesh%Lzc(ii)/mesh%dz) + 10
 
             do ii = 2,mesh%ndomain-1
             
@@ -245,15 +266,15 @@ contains
                 flag = .false.
                 jj = ii - 1
                 do while ((.not. flag) .and. (jj>0))
-                    ax = mesh%xc(jj) - (mesh%Lzc(jj)-pml%size*dom%dz) * sin(mesh%ac(jj))
-                    az = mesh%zc(jj) + (mesh%Lzc(jj)-pml%size*dom%dz) * cos(mesh%ac(jj))
-                    bx = mesh%xc(jj) + mesh%Lxc(jj) * cos(mesh%ac(jj)) - (mesh%Lzc(jj)-pml%size*dom%dz) * sin(mesh%ac(jj))
-                    bz = mesh%zc(jj) + mesh%Lxc(jj) * sin(mesh%ac(jj)) + (mesh%Lzc(jj)-pml%size*dom%dz) * cos(mesh%ac(jj))
+                    ax = mesh%xc(jj) - (mesh%Lzc(jj)-pml%size*mesh%dz) * sin(mesh%ac(jj))
+                    az = mesh%zc(jj) + (mesh%Lzc(jj)-pml%size*mesh%dz) * cos(mesh%ac(jj))
+                    bx = mesh%xc(jj) + mesh%Lxc(jj) * cos(mesh%ac(jj)) - (mesh%Lzc(jj)-pml%size*mesh%dz) * sin(mesh%ac(jj))
+                    bz = mesh%zc(jj) + mesh%Lxc(jj) * sin(mesh%ac(jj)) + (mesh%Lzc(jj)-pml%size*mesh%dz) * cos(mesh%ac(jj))
                     call find_height_to_intersect(mesh%xc(ii), mesh%zc(ii), &
                         ax, az, bx, bz, mesh%ac(ii) + 0.5*pi, mesh%Lzc(ii), flag)
                     jj = jj -1
                 enddo
-                mesh%Lzc(ii) = mesh%Lzc(ii) + pml%size * dom%dz
+                mesh%Lzc(ii) = mesh%Lzc(ii) + pml%size * mesh%dz
             endif
             
             if (mesh%ac(ii+1)<=mesh%ac(ii)) then 
@@ -261,47 +282,47 @@ contains
             endif 
 
 
-            mesh%nxc(ii) = floor(mesh%Lxc(ii)/dom%dx) + 10
-            mesh%nzc(ii) = floor(mesh%Lzc(ii)/dom%dz) + 10
+            mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 10
+            mesh%nzc(ii) = floor(mesh%Lzc(ii)/mesh%dz) + 10
             enddo 
 
             ii = mesh%ndomain     
             mesh%Lzc(ii) = mesh%Lzc(ii-1)/cos(mesh%ac(ii-1) - mesh%ac(ii))
             mesh%Lxc(ii) = mesh%Lxc(ii)
-            mesh%nxc(ii) = floor(mesh%Lxc(ii)/dom%dx) + 1
-            mesh%nzc(ii) = floor(mesh%Lzc(ii)/dom%dz) + 1
+            mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 1
+            mesh%nzc(ii) = floor(mesh%Lzc(ii)/mesh%dz) + 1
 
             mesh%nxmax = maxval(mesh%nxc)
             mesh%nzmax = maxval(mesh%nzc)
-            dom%nx = mesh%nxmax
-            dom%nz = mesh%nzmax
+            mesh%nx = mesh%nxmax
+            mesh%nz = mesh%nzmax
 
-            allocate(mesh%x_grid(mesh%nxmax, mesh%nzmax, mesh%ndomain))
-            allocate(mesh%z_grid(mesh%nxmax, mesh%nzmax,mesh%ndomain))
+            ! allocate(mesh%x_grid(mesh%nxmax, mesh%nzmax, mesh%ndomain))
+            ! allocate(mesh%z_grid(mesh%nxmax, mesh%nzmax,mesh%ndomain))
             allocate(mesh%x(mesh%nxmax))
             allocate(mesh%z(mesh%nzmax))
 
             ! local coordinate
             do ii = 1, mesh%nxmax
-            mesh%x(ii) = dom%dx*(ii -1)
+            mesh%x(ii) = mesh%dx*(ii -1)
             enddo
 
             do ii = 1, mesh%nzmax
-            mesh%z(ii) = dom%dz*(ii -1)
+            mesh%z(ii) = mesh%dz*(ii -1)
             enddo
 
             ! global coordinate
-            do ii =1,mesh%ndomain 
-            do kk=1,mesh%nzmax
-            do jj=1,mesh%nxmax
-            mesh%x_grid(jj,kk,ii)=mesh%xc(ii) &
-                + (jj-1)*dom%dx*cos(mesh%ac(ii)) - (kk-1)*dom%dz*sin(mesh%ac(ii))
-
-            mesh%z_grid(jj,kk,ii)=mesh%zc(ii) &
-                + (jj-1)*dom%dx*sin(mesh%ac(ii)) + (kk-1)*dom%dz*cos(mesh%ac(ii))
-            enddo
-            enddo 
-            enddo 
+            ! do ii =1,mesh%ndomain 
+            ! do kk=1,mesh%nzmax
+            ! do jj=1,mesh%nxmax
+            ! mesh%x_grid(jj,kk,ii)=mesh%xc(ii) &
+            !     + (jj-1)*mesh%dx*cos(mesh%ac(ii)) - (kk-1)*mesh%dz*sin(mesh%ac(ii))
+            !
+            ! mesh%z_grid(jj,kk,ii)=mesh%zc(ii) &
+            !     + (jj-1)*mesh%dx*sin(mesh%ac(ii)) + (kk-1)*mesh%dz*cos(mesh%ac(ii))
+            ! enddo
+            ! enddo 
+            ! enddo 
 
             ! set the connectivty matrix 
             allocate(mesh%connectivity(mesh%ndomain, mesh%ndomain))
@@ -310,8 +331,12 @@ contains
             do ii=1,mesh%ndomain-1
             do jj=ii+1, mesh%ndomain
             ! check if start of domain jj interect domain ii
-            if (mesh%x_grid(1,mesh%nzc(jj),jj) < max(mesh%x_grid(mesh%nxc(ii),1,ii), &
-                mesh%x_grid(mesh%nxc(ii),mesh%nzc(ii),ii))) then
+            ! if (mesh%x_grid(1,mesh%nzc(jj),jj) < max(mesh%x_grid(mesh%nxc(ii),1,ii), &
+            !     mesh%x_grid(mesh%nxc(ii),mesh%nzc(ii),ii))) then
+            !     mesh%connectivity(ii,jj) = .true. 
+            ! end if 
+            if (x_grid(1,mesh%nzc(jj),jj) < max(x_grid(mesh%nxc(ii),1,ii), &
+                x_grid(mesh%nxc(ii),mesh%nzc(ii),ii))) then
                 mesh%connectivity(ii,jj) = .true. 
             end if 
             enddo
@@ -321,36 +346,36 @@ contains
         elseif (simu%pe_model == 5) then 
             print*, "Initialize with curvilinear mesh"
             mesh%ndomain = 1 
-            dom%nx = floor(dom%Lx/dom%dx)+1
-            dom%nz = floor(dom%Lz/dom%dz)+1
+            mesh%nx = floor(mesh%Lx/mesh%dx)+1
+            mesh%nz = floor(mesh%Lz/mesh%dz)+1
 
             ! init mesh
-            allocate(mesh%x(dom%nx))
-            allocate(mesh%z(dom%nz))
-            do ii = 1, dom%nx
-            mesh%x(ii) = dom%dx*(ii -1)
+            allocate(mesh%x(mesh%nx))
+            allocate(mesh%z(mesh%nz))
+            do ii = 1, mesh%nx
+            mesh%x(ii) = mesh%dx*(ii -1)
             enddo
 
-            do ii = 1, dom%nz
-            mesh%z(ii) = dom%dz*(ii -1)
+            do ii = 1, mesh%nz
+            mesh%z(ii) = mesh%dz*(ii -1)
             enddo
 
             ! Curvilinear mesh for GTPE 
-            allocate(mesh%h(dom%nx))
-            allocate(mesh%hp(dom%nx))
-            allocate(mesh%hpp(dom%nx))
+            allocate(mesh%h(mesh%nx))
+            allocate(mesh%hp(mesh%nx))
+            allocate(mesh%hpp(mesh%nx))
 
             if (terrain2D%ext .eqv. .true.) then 
                 call interpolate_1D(mesh%hKnot, mesh%htx, mesh%x, mesh%h)
-                do ii= 2, dom%nx-1
-                mesh%hp(ii) = (mesh%h(ii+1) - mesh%h(ii))/dom%dx
-                mesh%hpp(ii) = (mesh%h(ii+1) -2*mesh%h(ii) +mesh%h(ii-1))/(dom%dx**2)
+                do ii= 2, mesh%nx-1
+                mesh%hp(ii) = (mesh%h(ii+1) - mesh%h(ii))/mesh%dx
+                mesh%hpp(ii) = (mesh%h(ii+1) -2*mesh%h(ii) +mesh%h(ii-1))/(mesh%dx**2)
                 enddo 
-                mesh%hp(1) = (mesh%h(2) - mesh%h(1))/dom%dx
-                mesh%hp(dom%nx) = (mesh%h(dom%nx) - mesh%h(dom%nx-1))/dom%dx
+                mesh%hp(1) = (mesh%h(2) - mesh%h(1))/mesh%dx
+                mesh%hp(mesh%nx) = (mesh%h(mesh%nx) - mesh%h(mesh%nx-1))/mesh%dx
 
-                mesh%hpp(1) = (mesh%h(3) -2*mesh%h(2) +mesh%h(1))/(dom%dx**2)
-                mesh%hpp(dom%nx) = (mesh%h(dom%nx) - 2*mesh%h(dom%nx-1) + mesh%h(dom%nx-2))/(dom%dx**2)
+                mesh%hpp(1) = (mesh%h(3) -2*mesh%h(2) +mesh%h(1))/(mesh%dx**2)
+                mesh%hpp(mesh%nx) = (mesh%h(mesh%nx) - 2*mesh%h(mesh%nx-1) + mesh%h(mesh%nx-2))/(mesh%dx**2)
 
             else if (terrain2D%gaussian_hill .eqv. .true.) then 
                 call prof(mesh%x,terrain2D%hh,terrain2D%hl,tau_rad,terrain2D%hpos, &
@@ -361,13 +386,13 @@ contains
                 mesh%hpp = 0.0
             endif
 
-            allocate(mesh%x_grid(dom%nx, dom%nz,1))
-            allocate(mesh%z_grid(dom%nx, dom%nz,1))
-            do ii = 1, dom%nz 
-            mesh%x_grid(:, ii,1) = mesh%x
+            allocate(mesh%x_grid(mesh%nx, mesh%nz))
+            allocate(mesh%z_grid(mesh%nx, mesh%nz))
+            do ii = 1, mesh%nz 
+            mesh%x_grid(:, ii) = mesh%x
             enddo
-            do ii = 1, dom%nx
-            mesh%z_grid(ii,:,1) = mesh%h(ii) + mesh%z*(dom%Lz - mesh%h(ii))/dom%Lz
+            do ii = 1, mesh%nx
+            mesh%z_grid(ii,:) = mesh%h(ii) + mesh%z*(mesh%Lz - mesh%h(ii))/mesh%Lz
             enddo 
         else 
             mesh%ndomain = 1 
@@ -385,35 +410,35 @@ contains
             mesh%xc = 0.0
             mesh%zc = 0.0
             mesh%ac = 0
-            mesh%Lxc = dom%Lx
-            mesh%Lzc = dom%Lz
+            mesh%Lxc = mesh%Lx
+            mesh%Lzc = mesh%Lz
             
-            mesh%nxc(1) = floor(mesh%Lxc(1)/dom%dx) + 1 
-            mesh%nzc(1) = floor(mesh%Lzc(1)/dom%dz) + 1
+            mesh%nxc(1) = floor(mesh%Lxc(1)/mesh%dx) + 1 
+            mesh%nzc(1) = floor(mesh%Lzc(1)/mesh%dz) + 1
 
 
             mesh%nxmax = maxval(mesh%nxc)
             mesh%nzmax = maxval(mesh%nzc)
-            dom%nx = mesh%nxmax
-            dom%nz = mesh%nzmax
+            mesh%nx = mesh%nxmax
+            mesh%nz = mesh%nzmax
 
-            allocate(mesh%x_grid(mesh%nxmax, mesh%nzmax, mesh%ndomain))
-            allocate(mesh%z_grid(mesh%nxmax, mesh%nzmax, mesh%ndomain))
+            allocate(mesh%x_grid(mesh%nxmax, mesh%nzmax))
+            allocate(mesh%z_grid(mesh%nxmax, mesh%nzmax))
             allocate(mesh%x(mesh%nxmax))
             allocate(mesh%z(mesh%nzmax))
 
             ! local coordinate
             do ii = 1, mesh%nxmax
-                mesh%x(ii) = dom%dx*(ii -1)
+                mesh%x(ii) = mesh%dx*(ii -1)
             enddo
 
             do ii = 1, mesh%nzmax
-                mesh%z(ii) = dom%dz*(ii -1)
-                mesh%x_grid(:,ii,1) = mesh%x
+                mesh%z(ii) = mesh%dz*(ii -1)
+                mesh%x_grid(:,ii) = mesh%x
             enddo
 
             do ii = 1, mesh%nxmax
-                mesh%z_grid(ii,:,1) = mesh%z
+                mesh%z_grid(ii,:) = mesh%z
             enddo
 
             ! set the connectivty matrix 
@@ -422,14 +447,36 @@ contains
         end if 
     end subroutine init_mesh
 
-    subroutine init_receiver(tau, output, sol, dom) 
+    subroutine clean_mesh(simu_pe_model)
+        integer, intent(in) :: simu_pe_model
+        deallocate(mesh%x)
+        deallocate(mesh%z)
+
+        if (simu_pe_model == 5) then 
+            deallocate(mesh%h)
+            deallocate(mesh%hp)
+            deallocate(mesh%hpp)
+            deallocate(mesh%x_grid)
+            deallocate(mesh%z_grid)
+        else 
+            deallocate(mesh%connectivity)
+            deallocate(mesh%xc)
+            deallocate(mesh%zc)
+            deallocate(mesh%ac)
+            deallocate(mesh%Lxc)
+            deallocate(mesh%Lzc)
+            deallocate(mesh%nxc)
+            deallocate(mesh%nzc)
+        end if 
+    end subroutine 
+
+    subroutine init_receiver(tau, output, sol) 
         use types
         implicit none
         ! input variables
         real, intent(in)                                    :: tau
-        type(output_parameters), intent(inout)                         :: output
+        type(output_parameters), intent(inout)              :: output
         type(solution), intent(inout)                       :: sol 
-        type(domain), intent(in)                            :: dom
         integer                                             :: jj
 
 
@@ -453,30 +500,30 @@ contains
 
         ! to save solution at a given position to reconstruct planes
         if (size(output%xplane)>0) then 
-            allocate(sol%xplane(size(output%xplane),dom%nz_coarse))
+            allocate(sol%xplane(size(output%xplane),mesh%nz_coarse))
             allocate(sol%xcount(size(output%xplane)))
             allocate(sol%ycoord(size(output%xplane)))
             sol%xcount = 0
         endif
 
         if (size(output%yplane)>0) then 
-            allocate(sol%yplane(size(output%yplane),dom%nz_coarse))
+            allocate(sol%yplane(size(output%yplane),mesh%nz_coarse))
             allocate(sol%ycount(size(output%yplane)))
             allocate(sol%xcoord(size(output%yplane)))
             sol%ycount=0
         endif 
 
         if (output%side) then
-            allocate(sol%deltaL_side_intermediate(dom%nx,dom%nz_coarse))
-            allocate(sol%deltaL_side(dom%nx_coarse,dom%nz_coarse))
+            allocate(sol%deltaL_side_intermediate(mesh%nx,mesh%nz_coarse))
+            allocate(sol%deltaL_side(mesh%nx_coarse,mesh%nz_coarse))
             sol%deltaL_side = 0
             sol%deltaL_side_intermediate = 0
             ! sol%deltaL_int = 0
         endif
 
         ! to save solution on a line of receiver a z=cst 
-        allocate(sol%deltaL_rec_intermediate(dom%nx,output%nb_receiver))
-        allocate(sol%deltaL_rec(dom%nx_coarse,output%nb_receiver))
+        allocate(sol%deltaL_rec_intermediate(mesh%nx,output%nb_receiver))
+        allocate(sol%deltaL_rec(mesh%nx_coarse,output%nb_receiver))
         sol%deltaL_rec_intermediate = 0
         sol%deltaL_rec = 0
     end subroutine init_receiver 

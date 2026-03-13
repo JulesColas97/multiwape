@@ -1,9 +1,12 @@
 module initialize_flow
-
+    use types
     implicit none
 
     public ::  init_meanflow
     public ::  init_meanflow_freq
+
+
+    type(meanflow2D) :: flow2D
 contains
 
     !! @brief initilization of the 2D mean flow for the propagation
@@ -23,7 +26,7 @@ contains
     !! @param[inout]    flow2D: the interpolated 2D flow inside the mesh
     !! @param[inout]    dom: parameters of the 2D mesh coresponding to the kk angles
     !! @return
-    subroutine init_meanflow(kk, simu, mesh, flow3D, flow2D,  nx, nz, c0)
+    subroutine init_meanflow(kk, simu, mesh, flow3D, nx, nz, c0)
         use types
         use interpo
         use read_write
@@ -33,7 +36,6 @@ contains
         type(simulation), intent(in)                        :: simu
         type(mesh_2D), intent(inout)                        :: mesh
         type(meanflow3D), intent(inout)                     :: flow3D
-        type(meanflow2D), intent(inout)                     :: flow2D
         integer, intent(inout)                              :: nx, nz
         real, intent(in)                                    :: c0
 
@@ -46,21 +48,22 @@ contains
         real                                                :: dx, dz
         real, allocatable, dimension(:,:)                   :: u_temp, w_temp, c_temp
 
-
         tau_rad = simu%tau(kk)*pi/180
+        flow2D%ext = simu%external_flow
+        flow2D%logarithmic = simu%logarithmic
+        flow2D%uniform = simu%uniform
+        flow2D%u0 = simu%u0 * cos(tau_rad)
+
         ! Case where the flow is read from external h5 file and interpolated
         print*, '** init 2D coarse mean flow '
-        allocate(flow2D%u(1,nx,nz))
-        allocate(flow2D%w(1,nx,nz))
-        allocate(flow2D%c(1,nx,nz))
+        allocate(flow2D%u(nx,nz))
+        allocate(flow2D%w(nx,nz))
+        allocate(flow2D%c(nx,nz))
         ! interpolation of 3D mean flow on 2D meshgrid
         ! definition of the 2D grid on which the flow woill be interpolated
         allocate(flow2D%x(nx,nz))
         allocate(flow2D%z(nx,nz))
 
-
-        ! flow2D%x = mesh%x_grid
-        ! flow2D%z = mesh%z_grid
         ! WARNING the flow is still interpolated on a cartesian grid !!
         ! the flow will be interpolated on the curvilinear grid for the init_meanflow_freq function
         do ii = 1,nz
@@ -71,7 +74,7 @@ contains
         enddo
 
 
-        if (simu%external_flow) then
+        if (flow2D%ext) then
             print*,'Interpolation of external flow field flow'
             ! interpolation of the
             CALL CPU_TIME(start)
@@ -116,23 +119,23 @@ contains
             call create_2D_interpoland(w_temp,flow2D%x(:,1),flow2D%z(1,:),flow2D%wKnot,flow2D%wtx,flow2D%wty)
             call create_2D_interpoland(c_temp,flow2D%x(:,1),flow2D%z(1,:),flow2D%cKnot,flow2D%ctx,flow2D%cty)
 
-            flow2D%u(1,:,:) = u_temp
-            flow2D%w(1,:,:) = w_temp
-            flow2D%c(1,:,:) = c_temp
+            flow2D%u(:,:) = u_temp
+            flow2D%w(:,:) = w_temp
+            flow2D%c(:,:) = c_temp
             ! flow2D%c = c0
             print*, 'interpolation time :', finish-start, 's'
 
 
             ! uniform mean flow u0
-        else if (simu%uniform) then
+        else if (flow2D%uniform) then
             print*,'Uniform flow, u0 =', simu%u0
-            flow2D%u = simu%u0 
+            flow2D%u = flow2D%u0 
             flow2D%c = c0
             !TODO give parameter from inpu file
-        else if (simu%logarithmic) then
+        else if (flow2D%logarithmic) then
             print*,'Logarithmic flow profile, u0 =', simu%u0
             do ii = 1,nx
-            flow2D%u(1,ii,:) = (simu%u0/0.4)*log((mesh%z_coarse+0.1)/0.1)
+            flow2D%u(ii,:) = (flow2D%u0/0.4)*log((mesh%z_coarse+0.1)/0.1)
             enddo
             flow2D%c = c0
         else
@@ -143,17 +146,17 @@ contains
     end subroutine init_meanflow
 
 
-    subroutine init_meanflow_freq(kk, simu,mesh,flow2D, nbout, nx, nz, c0)
+    subroutine init_meanflow_freq(pe_model,mesh, nbout, nx, nz, c0, idom)
         use types
         use interpo
         use read_write
         implicit none
         ! input variables
-        integer, intent(in)                                 :: kk
-        type(simulation), intent(in)                        :: simu
-        type(mesh_2D), intent(inout)                        :: mesh
-        type(meanflow2D), intent(inout)                     :: flow2D
-        integer, intent(inout)                              :: nbout, nx, nz
+        ! integer, intent(in)                                 :: kk
+        integer, intent(in) :: pe_model
+        ! type(simulation), intent(in)                        :: simu
+        type(mesh_2D), intent(in)                        :: mesh
+        integer, intent(in)                              :: nbout, nx, nz, idom
         real, intent(in)                                    :: c0
 
         !local variables
@@ -165,92 +168,68 @@ contains
         real                                                :: dx, dz
         real, allocatable, dimension(:,:)                   :: u_temp, c_temp, w_temp
 
-        tau_rad = simu%tau(kk)*pi/180
+        ! tau_rad = simu%tau(kk)*pi/180
 
 
         nxout = ceiling((1.*nx)/nbout)
         ! Case where the flow is read from external h5 file and interpolated
-        allocate(flow2D%u(nxout,nz, mesh%ndomain))
-        allocate(flow2D%w(nxout,nz, mesh%ndomain))
-        allocate(flow2D%c(nxout,nz,mesh%ndomain))
+        allocate(flow2D%u(nxout,nz))
+        allocate(flow2D%w(nxout,nz))
+        allocate(flow2D%c(nxout,nz))
         allocate(flow2D%x(nxout,nz))
         allocate(flow2D%z(nxout,nz))
-        if (simu%external_flow) then
-            print*,'Interpolation of 2D flow lES'
-            ! interpolation of 3D mean flow on 2D meshgrid
-            ! definition of the 2D grid on which the flow will be interpolated
-            ! curvilinear mesh 
-            ! old version in cartesian coordinate
-            ! do ii = 1,nz
-            ! flow2D%x(:,ii) = mesh%x(1:nx:nbout)
-            ! enddo
-            ! do ii = 1,ceiling((1.*nx)/nbout)
-            ! flow2D%z(ii,:) = mesh%z(1:nz)
-            ! enddo
-
+        if (flow2D%ext) then
             ! interpolation of the
             CALL CPU_TIME(start)
-            do ii = 1, mesh%ndomain 
-            flow2D%x = mesh%x_grid(1:nx:nbout, :, ii)
-            flow2D%z = mesh%z_grid(1:nx:nbout, :, ii)
+            flow2D%x = mesh%x_grid(1:nx:nbout, 1:nz)
+            flow2D%z = mesh%z_grid(1:nx:nbout, 1:nz)
             call interpolate_2D(flow2D%uKnot,flow2D%utx,flow2D%uty,flow2D%x,flow2D%z,u_temp)
             call interpolate_2D(flow2D%wKnot,flow2D%wtx,flow2D%wty,flow2D%x,flow2D%z,w_temp)
             call interpolate_2D(flow2D%cKnot,flow2D%ctx,flow2D%cty,flow2D%x,flow2D%z,c_temp)
-            flow2D%u(:,:, ii) = u_temp
-            flow2D%w(:,:, ii) = w_temp
-            flow2D%c(:,:, ii) = c_temp
+            flow2D%u(:,:) = u_temp
+            flow2D%w(:,:) = w_temp
+            flow2D%c(:,:) = c_temp
             deallocate(u_temp)
             deallocate(w_temp)
             deallocate(c_temp)
-            enddo 
             ! flow2D%c = c0
             CALL CPU_TIME(finish)
-            print*, 'interpolation time :', finish -start, 's'
+            ! print*, 'interpolation time :', finish -start, 's'
+            if (.not. (pe_model==5)) then
+                flow2D%u(:,:) = flow2D%u(:,:) * cos(mesh%ac(idom))  & 
+                    & + flow2D%w(:,:) * sin(mesh%ac(idom))
+            endif
 
-        else if (simu%uniform) then
-            print*,'Uniform flow, u0 =', simu%u0
-            ! do ii = 1,nx
-            !     do jj = 1,nz
-            !         flow2D%u(ii,jj) =simu%u0 
-            !     enddo
-            ! enddo
-            flow2D%u = simu%u0
+        else if (flow2D%uniform) then
+            ! print*,'Uniform flow, u0 =', flow2D%u0
+            flow2D%u = flow2D%u0
             flow2D%c = c0
 
-        else if (simu%logarithmic) then
-            print*,'Logarithmic flow profile, u0 =', simu%u0
-            do ii = 1, mesh%ndomain 
-            flow2D%z = mesh%z_grid(1:nx:nbout, :, ii)
-            do jj = 1,ceiling((1.*nx)/nbout)
-            flow2D%u(jj,:,ii) = (simu%u0/0.4)*log((flow2D%z(jj,:)+0.1)/0.1)
-            enddo
+        else if (flow2D%logarithmic) then
+            ! print*,'Logarithmic flow profile, u0 =', flow2D%u0
+            flow2D%z = mesh%z_grid(1:nx:nbout, 1:nz)
+            do jj = 1,nxout
+            flow2D%u(jj,:) = (flow2D%u0/0.4)*log((flow2D%z(jj,:)+0.1)/0.1)
             enddo
             flow2D%c = c0
 
         else
-            print*,'No flow'
+            ! print*,'No flow'
             flow2D%u = 0. 
             flow2D%c = c0
         endif
 
-        if (simu%multi_domain) then
-            do ii=1, mesh%ndomain
-                flow2D%u(:,:,ii) = flow2D%u(:,:,ii) * cos(mesh%ac(ii)) ! & 
-                  !  & + flow2D%w(:,:,ii) * sin(mesh%ac(ii))
-            enddo 
-        endif
-
-        allocate(flow2D%epsilon(nxout,nz, mesh%ndomain))
-        allocate(flow2D%epsilon_eff(nxout,nz, mesh%ndomain))
-        allocate(flow2D%n(nxout,nz, mesh%ndomain))
-        allocate(flow2D%n_eff(nxout,nz, mesh%ndomain))
-        allocate(flow2D%m(nxout,nz, mesh%ndomain))
-        allocate(flow2D%gamma(nxout,nz, mesh%ndomain))
-        allocate(flow2D%tau(nxout,nz, mesh%ndomain))
-        allocate(flow2D%h10(nxout,nz, mesh%ndomain))
-        allocate(flow2D%h12(nxout,nz, mesh%ndomain))
-        allocate(flow2D%h20(nxout,nz, mesh%ndomain))
-        allocate(flow2D%h22(nxout,nz, mesh%ndomain))
+        allocate(flow2D%epsilon(nxout,nz))
+        allocate(flow2D%epsilon_eff(nxout,nz))
+        allocate(flow2D%n(nxout,nz))
+        allocate(flow2D%n_eff(nxout,nz))
+        allocate(flow2D%m(nxout,nz))
+        allocate(flow2D%gamma(nxout,nz))
+        allocate(flow2D%tau(nxout,nz))
+        allocate(flow2D%h10(nxout,nz))
+        allocate(flow2D%h12(nxout,nz))
+        allocate(flow2D%h20(nxout,nz))
+        allocate(flow2D%h22(nxout,nz))
 
         flow2D%n                    = c0/flow2D%c
         flow2D%n_eff                = c0/(flow2D%c+flow2D%u)
@@ -260,49 +239,50 @@ contains
         flow2D%gamma                = 1/sqrt(1- (flow2D%m**2))
         flow2D%tau                  = flow2D%m * (flow2D%gamma**2) * (flow2D%n - flow2D%m)
 
-        if (simu%pe_model==0) then
+        if (pe_model==0) then
             ! WAPE 
             flow2D%h10 =  1.
             flow2D%h12 = 1/(4*(flow2D%n*flow2D%gamma)**2)
             flow2D%h20 = flow2D%n_eff - 1
             flow2D%h22 = 1./(2.*flow2D%n) + (flow2D%n_eff - 1.)/((2*flow2D%n*flow2D%gamma)**2)
-        else if (simu%pe_model==1) then 
+        else if (pe_model==1) then 
             ! WAPE_m
             flow2D%h10 =  1. + 0.25*(flow2D%n**2 - 1)
             flow2D%h12 = 1/(4*(flow2D%gamma**2))
             flow2D%h20 = (0.5*(flow2D%gamma**2)*(flow2D%n**2-1)) - (1. + 0.25*(flow2D%n**2 -1))*flow2D%tau
             flow2D%h22 = 0.5 - flow2D%tau/(4*(flow2D%gamma**2))
-        else if (simu%pe_model==2) then 
+        else if (pe_model==2) then 
             ! WAPE_eff
             flow2D%h10 =  1. + 0.25*(flow2D%n_eff**2 - 1)
             flow2D%h12 = 0.25
             flow2D%h20 = 0.5*(flow2D%n_eff**2 - 1)
             flow2D%h22 = 0.5
-        else if (simu%pe_model==3) then 
+        else if (pe_model==3) then 
             ! NAPE
             flow2D%h10 = 1.
             flow2D%h12 = 0.
             flow2D%h20 = flow2D%n_eff - 1
             flow2D%h22 = 0.5/flow2D%n
-        else if (simu%pe_model==4) then 
+        else if (pe_model==4) then 
             ! NAPE_eff
             flow2D%h10 = 1.
             flow2D%h12 = 0.
             flow2D%h20 = 0.5*(flow2D%n_eff**2 - 1)
             flow2D%h22 = 0.5
-        else if (simu%pe_model==5) then 
+        else if (pe_model==5) then 
 
         else
             print *, "the PE model is not defined"
             stop
         end if
 
-        if (simu%pe_model/=5) then 
+        if (pe_model/=5) then 
             deallocate(flow2D%epsilon_eff)
         end if 
 
         deallocate(flow2D%epsilon)
         deallocate(flow2D%u)
+        deallocate(flow2D%w)
         deallocate(flow2D%c)
         deallocate(flow2D%gamma)
         deallocate(flow2D%tau)
