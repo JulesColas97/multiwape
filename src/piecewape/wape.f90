@@ -159,7 +159,7 @@ contains
         ! create spline interpolan 
         ! call create_2D_complex_interpoland(sol%phi, mesh%x, mesh%z, phiKnot, tx, tz) 
         do ii = idom+1,mesh%ndomain
-        if (mesh%connectivity(idom,ii)) then
+        if (mesh%connectivity(idom,ii) .eqv. .true.) then
             phi0_temp = ieee_value(0.0, ieee_quiet_nan)
             ! convert absolute coordinate of domain ii 
             ! to local coordinate of domain ii-1 to perform interpolation 
@@ -212,7 +212,7 @@ contains
         z_rec_grid_rot = -(mesh%x_rec_grid-xc)*sin(ac) +(mesh%z_rec_grid-zc)*cos(ac)
         call bilinear_interp(sol%p_over_p0, 0.0, 0.0, mesh%dx, mesh%dz, &
             x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
-        ! call spline2D_interp(sol%p_over_p0(1:nx,1:nz,idom), mesh%x(1:nx), mesh%z(1:nz), &
+        ! call spline2D_interp(sol%p_over_p0(1:nx,1:nz), mesh%x(1:nx), mesh%z(1:nz), &
         !     x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
 
         CALL CPU_TIME(finish_interp)

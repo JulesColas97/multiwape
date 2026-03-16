@@ -10,14 +10,14 @@ P0=7.6458e4
 
 ! Frequencies 
 nb_frequencies=1
-frequencies(1)=50
+frequencies(1)=1000
 
 ! Angles 
 nb_tau=1
 tau(1)=0
 
 ! Domain definition 
-Lx1=800.0
+Lx1=400.0
 Lx2=500.0
 Ly1=200.0
 Ly2=200.0

@@ -340,7 +340,6 @@ contains
                 mesh%connectivity(ii,jj) = .true. 
             end if 
             enddo
-            ! print* , mesh%connectivity(ii,:)
             enddo
 
         elseif (simu%pe_model == 5) then 
