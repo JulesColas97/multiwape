@@ -109,14 +109,12 @@ contains
         ! loop over the domain 
         !----------------------------------------------------------------------
         do idom=1, mesh%ndomain
-        ! print*, 'idom = ', idom
         ! create sub domain mesh 
         nx = mesh%nxc(idom)
         nz = mesh%nzc(idom)
         xc = mesh%xc(idom)
         zc = mesh%zc(idom)
         ac = mesh%ac(idom)
-
         allocate(mesh%x_grid(nx,nz))
         allocate(mesh%z_grid(nx,nz))
         do ii=1,nx
@@ -125,12 +123,11 @@ contains
             mesh%z_grid(ii,jj) = z_grid(ii,jj,idom)
             enddo
         enddo
-
         CALL CPU_TIME(start_flow)
         ! interpolate flow inside mesh 
         call init_meanflow_freq(pe_model,mesh,output%nbout,nx,nz,var0%c,idom)
         CALL CPU_TIME(finish_flow)
-        t_flow = t_flow +finish_flow - start_flow
+        t_flow = t_flow + finish_flow - start_flow
 
 
         CALL CPU_TIME(start_solve)
@@ -149,15 +146,10 @@ contains
         deallocate(flow2D%h22)
         deallocate(flow2D%m)
         CALL CPU_TIME(finish_solve)
-        t_solve = t_solve +finish_solve - start_solve
+        t_solve = t_solve + finish_solve - start_solve
 
-        ! sol%phi(:,:,idom) = sol%phi(:,:,idom) * exp(eye * freq%k0 * ((mesh%x_grid(:,:,idom)-xc)*cos(ac) + &
-        ! (mesh%z_grid(:,:,idom)-zc)*sin(ac)))
         ! fill the starter 
         CALL CPU_TIME(start_starter)
-
-        ! create spline interpolan 
-        ! call create_2D_complex_interpoland(sol%phi, mesh%x, mesh%z, phiKnot, tx, tz) 
         do ii = idom+1,mesh%ndomain
         if (mesh%connectivity(idom,ii) .eqv. .true.) then
             phi0_temp = ieee_value(0.0, ieee_quiet_nan)
@@ -167,20 +159,13 @@ contains
                 x0(kk) = (x_grid(1,kk,ii)-xc)*cos(ac) + (z_grid(1,kk,ii)-zc)*sin(ac)
                 z0(kk) = -(x_grid(1,kk,ii)-xc)*sin(ac) + (z_grid(1,kk,ii)-zc)*cos(ac)
             enddo
-            ! phi_temp(:,:) = sol%phi(:,:,idom) * exp(eye * freq%k0 * ((mesh%x_grid(:,:,idom)-xc)*cos(ac) + &
-            ! (mesh%z_grid(:,:,idom)-zc)*sin(ac)))
-            ! do kk = 1,mesh%nzmax
-            !     phi_temp(:,kk) = sol%phi(:,kk,idom) * exp(eye * freq%k0 * mesh%x)
-            ! enddo
-
-            ! call bilinear_interp(phi_temp(:,:), &
-            !     0.0, 0.0, mesh%dx, mesh%dz, x0, z0, phi0_temp)
+            
+            ! clipping z to the ground 
+            if ((z0(1)>-1e-10) .and. (z0(1)<0)) then 
+                z0(1) = 0.0
+            endif 
             call bilinear_interp(sol%phi, &
                 0.0, 0.0, mesh%dx, mesh%dz, x0, z0, phi0_temp)
-
-            ! call spline2D_interp(phiKnot, tx, tz, x0, z0, phi0_temp)
-            ! call spline2D_interp(sol%phi(:,:), mesh%x(1:nx), mesh%z(1:nz), x0, z0, phi0_temp) 
-            ! call spline2D_interp(phi_temp(:,:), mesh%x, mesh%z, x0, z0, phi0_temp) 
 
             do kk=1,mesh%nzmax
             if (.not. ieee_is_nan(real(phi0_temp(kk)))) then
@@ -190,9 +175,6 @@ contains
             end do 
         endif
         enddo
-        ! deallocate(phiKnot)
-        ! deallocate(tx)
-        ! deallocate(tz)
         CALL CPU_TIME(finish_starter)
 
         t_starter = t_starter + finish_starter-start_starter
@@ -214,7 +196,6 @@ contains
             x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
         ! call spline2D_interp(sol%p_over_p0(1:nx,1:nz), mesh%x(1:nx), mesh%z(1:nz), &
         !     x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
-
         CALL CPU_TIME(finish_interp)
         deallocate(sol%p_over_p0)
         deallocate(sol%phi)

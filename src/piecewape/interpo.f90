@@ -141,10 +141,7 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
       nyAddPos = floor(max (xminOvery - y1(ny1) + Ys, 0.)/dy1)
     endif
     
-    print*, 'added ', nxAddNeg, ' in -x direction'
-    print*, 'added ', nxAddPos, ' in +x direction'
-    print*, 'added ', nyAddNeg, ' in -y direction'
-    print*, 'added ', nyAddPos, ' in +y direction'
+    print*, 'added points', nxAddNeg, nxAddPos, nyAddNeg, nyAddPos
 
     ! set new dimensions
     nx1_new = nx1+nxAddNeg+nxAddPos
@@ -230,9 +227,7 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
     real, dimension (:,:),intent(in)        :: z2
 
     real,allocatable, dimension (:,:,:)                 :: uKnot
-    real,allocatable, dimension (:,:,:)                 :: cKnot
     real,allocatable, dimension (:,:,:)                 :: u1_new
-    real,allocatable, dimension (:,:,:)                 :: c1_new
     real,allocatable,dimension(:)                       :: x1_new
     real,allocatable,dimension(:)                       :: y1_new
     real,allocatable,dimension(:)                       :: z1_new
@@ -252,10 +247,10 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
     integer,parameter                       :: ky    = 3     !! order in y
     integer,parameter                       :: kz    = 3     !! order in z
     integer,parameter                       :: iknot = 0
-    real, allocatable, dimension(:,:)       :: tx,ty,tz
-    real,dimension(ky,kz,2)                 :: w1_3d
-    real,dimension(kz,2)                    :: w2_3d
-    real,dimension(3*max(kx,ky,kz),2)       :: w3_3d
+    real, allocatable, dimension(:)       :: tx,ty,tz
+    real,dimension(ky,kz)                 :: w1_3d
+    real,dimension(kz)                    :: w2_3d
+    real,dimension(3*max(kx,ky,kz))       :: w3_3d
     integer, dimension(3)                   :: inbvx,inbvy,inbvz,iloy,iloz, idx,idy,idz
 
     integer,dimension(6,2)                  :: iflag
@@ -317,10 +312,7 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
       nyAddPos = floor(max (xminOvery - y1(ny1) + Ys, 0.)/dy1)
     endif
     
-    print*, 'added ', nxAddNeg, ' in -x direction'
-    print*, 'added ', nxAddPos, ' in +x direction'
-    print*, 'added ', nyAddNeg, ' in -y direction'
-    print*, 'added ', nyAddPos, ' in +y direction'
+    print*, 'added points', nxAddNeg, nxAddPos, nyAddNeg, nyAddPos
 
     ! set new dimensions
     nx1_new = nx1+nxAddNeg+nxAddPos
@@ -329,12 +321,10 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
 
 
     allocate(u1_new(nx1_new,ny1_new,nz1_new))
-    ! allocate(c1_new(nx1_new,ny1_new,nz1_new))
     allocate(uKnot(nx1_new,ny1_new,nz1_new))
-    ! allocate(cKnot(nx1_new,ny1_new,nz1_new))
-    allocate(tx(nx1_new+kx,3))
-    allocate(ty(ny1_new+ky,3))
-    allocate(tz(nz1_new+kz,3))
+    allocate(tx(nx1_new+kx))
+    allocate(ty(ny1_new+ky))
+    allocate(tz(nz1_new+kz))
     allocate(x1_new(nx1_new))
     allocate(y1_new(ny1_new))
     allocate(z1_new(nz1_new))
@@ -353,57 +343,44 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
 
     ! copy of the orginal values in the new array
     u1_new(nxAddneg+1:nx1_new-nxAddPos,nyAddNeg+1:ny1_new-nyAddPos,:) = u1
-    ! c1_new(nxAddneg+1:nx1_new-nxAddPos,nyAddNeg+1:ny1_new-nyAddPos,:) = c1
     ! recopy of the first or last value if the domain extend further
     do ii = 1,nxAddNeg
       u1_new(ii,:,:) = u1_new(nxAddNeg,:,:)
-      ! c1_new(ii,:,:) = c1_new(nxAddNeg,:,:)
     end do
 
     do ii = nx1_new-nxAddPos+1,nx1_new
       u1_new(ii,:,:) = u1_new(nx1_new-nxAddPos,:,:)
-      ! c1_new(ii,:,:) = c1_new(nx1_new-nxAddPos,:,:)
     end do
 
     do ii =1,NyAddNeg
       u1_new(:,ii,:) = u1_new(:,nyAddNeg,:)
-      ! c1_new(:,ii,:) = c1_new(:,nyAddNeg,:)
     end do
 
     do ii = ny1_new-nyAddPos+1,ny1_new
       u1_new(:,ii,:) = u1_new(:,ny1_new-nyAddPos,:)
-      ! c1_new(:,ii,:) = c1_new(:,ny1_new-nyAddPos,:)
     end do
 
+    x1_new = x1_new - Xs
+    y1_new = y1_new - Ys
     ! create knots for interpolation
-    call db3ink(x1_new-Xs,nx1_new,y1_new-Ys,ny1_new,z1_new,nz1_new,u1_new, &
-            & kx,ky,kz,iknot,tx(:,1),ty(:,1),tz(:,1),uKnot,iflag(3,1))
-    ! call db3ink(x1_new-Xs,nx1_new,y1_new-Ys,ny1_new,z1_new,nz1_new,c1_new,&
-    !         & kx,ky,kz,iknot,tx(:,2),ty(:,2),tz(:,2),cKnot,iflag(3,2))
+    call db3ink(x1_new,nx1_new,y1_new,ny1_new,z1_new,nz1_new,u1_new, &
+            & kx,ky,kz,iknot,tx(:),ty(:),tz(:),uKnot,iflag(3,1))
 
     ! loop over the 2D points of the domain
     do ieta = 1,nz2
         do ixi = 1,nx2
-            ! interpolation of v
-           ! call db3val(cos(theta)*x2(ixi,ieta),sin(theta)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idy(1),idz(1),&
-           !                                     tx(:,1),ty(:,1),tz(:,1),nx1_new,ny1_new,nz1_new,kx,ky,kz,&
-           !                                     cKnot,c2(ixi,ieta) ,iflag(1,1),&
-           !                                     inbvx(1),inbvy(1),inbvz(1),iloy(1),iloz(1),&
-           !                                     w1_3d(:,:,1),w2_3d(:,1),w3_3d(:,1),.true.)
             ! interpolation of u
             call db3val(cos(theta)*x2(ixi,ieta),sin(theta)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idy(1),idz(1),&
-                                                tx(:,1),ty(:,1),tz(:,1),nx1_new,ny1_new,nz1_new,kx,ky,kz,&
+                                                tx(:),ty(:),tz(:),nx1_new,ny1_new,nz1_new,kx,ky,kz,&
                                                 uKnot, u2(ixi,ieta), iflag(3,1),&
                                                 inbvx(1),inbvy(1),inbvz(1),iloy(1),iloz(1),&
-                                                w1_3d(:,:,1),w2_3d(:,1),w3_3d(:,1),.true.)
+                                                w1_3d(:,:),w2_3d(:),w3_3d(:),.true.)
 
         enddo
     enddo
     
     deallocate(u1_new)
-    ! deallocate(c1_new)
     deallocate(uKnot)
-    ! deallocate(cKnot)
     deallocate(tx)
     deallocate(ty)
     deallocate(tz)
@@ -505,8 +482,7 @@ subroutine interpolate_from_2D_to_2D(u1,  x1, z1, u2,  Xs, x2, z2, theta)
     endif
 
     
-    print*, 'added ', nxAddNeg, ' in -x direction'
-    print*, 'added ', nxAddPos, ' in +x direction'
+    print*, 'added ', nxAddNeg, NxAddPos
 
     ! set new dimensions
     nx1_new = nx1+nxAddNeg+nxAddPos

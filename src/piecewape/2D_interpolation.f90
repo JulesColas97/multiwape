@@ -11,35 +11,39 @@ module fast_interp
 
 contains
     ! --- 2D WRAPPERS ---
-    subroutine interp_real_2d(values, x_min, y_min, dx, dy, x, y, res)
+    subroutine interp_real_2d(values, x_min, y_min, dx, dy, x, y, res,extrap)
         real, intent(in)  :: values(:,:), x(:,:), y(:,:), x_min, y_min, dx, dy
         real, intent(out) :: res(:,:)
-        call interp_core_real(values, size(values,1), size(values,2), x_min, y_min, dx, dy, &
-                              x, y, size(x), res)
+        logical, intent(in), optional :: extrap
+        call interp_2d_keys_real(values, size(values,1), size(values,2), x_min, y_min, dx, dy, &
+                              x, y, size(x), res,extrap)
     end subroutine
 
-    subroutine interp_cmplx_2d(values, x_min, y_min, dx, dy, x, y, res)
+    subroutine interp_cmplx_2d(values, x_min, y_min, dx, dy, x, y, res, extrap)
         real, intent(in)     :: x_min, y_min, dx, dy, x(:,:), y(:,:)
         complex, intent(in)  :: values(:,:)
         complex, intent(out) :: res(:,:)
+        logical, intent(in), optional :: extrap
         call interp_2d_keys_complex(values, size(values,1), size(values,2), x_min, y_min, dx, dy, &
-                               x, y, size(x), res)
+                               x, y, size(x), res, extrap)
     end subroutine
 
     ! --- 1D WRAPPERS ---
-    subroutine interp_real_1d(values, x_min, y_min, dx, dy, x, y, res)
+    subroutine interp_real_1d(values, x_min, y_min, dx, dy, x, y, res,extrap)
         real, intent(in)  :: values(:,:), x(:), y(:), x_min, y_min, dx, dy
         real, intent(out) :: res(:)
-        call interp_core_real(values, size(values,1), size(values,2), x_min, y_min, dx, dy, &
-                              x, y, size(x), res)
+        logical, intent(in), optional :: extrap
+        call interp_2d_keys_real(values, size(values,1), size(values,2), x_min, y_min, dx, dy, &
+                              x, y, size(x), res,extrap)
     end subroutine
 
-    subroutine interp_cmplx_1d(values, x_min, y_min, dx, dy, x, y, res)
+    subroutine interp_cmplx_1d(values, x_min, y_min, dx, dy, x, y, res, extrap)
         real, intent(in)     :: x_min, y_min, dx, dy, x(:), y(:)
         complex, intent(in)  :: values(:,:)
         complex, intent(out) :: res(:)
+        logical, intent(in), optional :: extrap
         call interp_2d_keys_complex(values, size(values,1), size(values,2), x_min, y_min, dx, dy, &
-                               x, y, size(x), res)
+                               x, y, size(x), res,extrap)
     end subroutine
 
     ! --- Version for REAL (Double Precision) ---
@@ -113,69 +117,150 @@ contains
         end do
     end subroutine
 
-
-    subroutine interp_2d_keys_complex(values, nx, ny, x_min, y_min, dx, dy, x, y, n_pts, res)
+    subroutine interp_2d_keys_real(values, nx, ny, x_min, y_min, dx, dy, x, y, n_pts, res, extrap)
     integer, intent(in) :: nx, ny, n_pts
     real, intent(in)    :: x_min, y_min, dx, dy
-    complex, intent(in) :: values(nx, ny)
+    real, intent(in) :: values(nx, ny)
     real, intent(in)    :: x(n_pts), y(n_pts)
-    complex, intent(out):: res(n_pts)
+    real, intent(out):: res(n_pts)
+    logical, intent(in), optional :: extrap
 
     integer :: i, j, k, ix, iy, idx, idy
     integer :: sx(4), sy(4) ! Stencil indices
-    real    :: x_rel, y_rel, fx, fy, cur_x, cur_y
+    real    :: x_rel, y_rel, tx, ty, cur_x, cur_y
     real    :: wx(4), wy(4)
+    logical :: extrapolation_allowed
     
+    if (present(extrap)) then
+        extrapolation_allowed = extrap
+    else
+        extrapolation_allowed = .false.
+    end if
+
     ! Constants for Keys' kernel (a = -0.5)
     do i = 1, n_pts
-
-        ! 2. Coordinate mapping
-        x_rel = (x(i) - x_min) / dx
-        y_rel = (y(i) - y_min) / dy
-        ix = int(x_rel) + 1
-        iy = int(y_rel) + 1
-        if (ix < 1 .or. ix >= nx-1 .or. iy < 1 .or. iy >= ny-1) then
-            ! res(i) = 0.0
-            cycle
-        end if
-        
-        ! 1. Fix numerical aberrations (the -8e-16 issue)
+        if (extrapolation_allowed) then 
         cur_x = max(x_min, min(x(i), x_min + (nx-1)*dx))
         cur_y = max(y_min, min(y(i), y_min + (ny-1)*dy))
+        else
+            cur_x = x(i)
+            cur_y = y(i)
+        endif 
+
+        ! Coordinate mapping
         x_rel = (cur_x - x_min) / dx
         y_rel = (cur_y - y_min) / dy
-
-        ! 3. Identify the 'base' node (the one to the left)
         ix = floor(x_rel) + 1
         iy = floor(y_rel) + 1
+        ! cycle if outside of bounds
+
+        if (ix < 1 .or. ix > nx .or. iy < 1 .or. iy > ny) then
+                ! res(i) = 0.0
+            cycle
+        endif
         
         ! Fractional distance
-        fx = x_rel - floor(x_rel)
-        fy = y_rel - floor(y_rel)
+        tx = x_rel - floor(x_rel)
+        ty = y_rel - floor(y_rel)
 
-        ! 4. Generate Clamped Stencil Indices (The "Decentered" Logic)
+        ! Generate Clamped Stencil Indices
         ! This ensures that even at the very edge, we always have 4 points.
-        ! If we need index 0, we take index 1. If we need nx+1, we take nx.
+        ! If index 0, take index 1. If index nx+1, take nx.
         sx = [ix-1, ix, ix+1, ix+2]
         sy = [iy-1, iy, iy+1, iy+2]
-        
         do j = 1, 4
             sx(j) = max(1, min(sx(j), nx))
             sy(j) = max(1, min(sy(j), ny))
         end do
 
-        ! 5. Calculate Keys' Weights (Catmull-Rom)
-        wx(1) = -0.5*fx**3 + fx**2 - 0.5*fx
-        wx(2) =  1.5*fx**3 - 2.5*fx**2 + 1.0
-        wx(3) = -1.5*fx**3 + 2.0*fx**2 + 0.5*fx
-        wx(4) =  0.5*fx**3 - 0.5*fx**2
+        ! Calculate Keys' Weights (Catmull-Rom)
+        wx(1) = -0.5*tx**3 + tx**2 - 0.5*tx
+        wx(2) =  1.5*tx**3 - 2.5*tx**2 + 1.0
+        wx(3) = -1.5*tx**3 + 2.0*tx**2 + 0.5*tx
+        wx(4) =  0.5*tx**3 - 0.5*tx**2
 
-        wy(1) = -0.5*fy**3 + fy**2 - 0.5*fy
-        wy(2) =  1.5*fy**3 - 2.5*fy**2 + 1.0
-        wy(3) = -1.5*fy**3 + 2.0*fy**2 + 0.5*fy
-        wy(4) =  0.5*fy**3 - 0.5*fy**2
+        wy(1) = -0.5*ty**3 + ty**2 - 0.5*ty
+        wy(2) =  1.5*ty**3 - 2.5*ty**2 + 1.0
+        wy(3) = -1.5*ty**3 + 2.0*ty**2 + 0.5*ty
+        wy(4) =  0.5*ty**3 - 0.5*ty**2
 
-        ! 6. 2D Accumulation
+        ! 2D Accumulation
+        res(i) = (0.0, 0.0)
+        do k = 1, 4
+            do j = 1, 4
+                res(i) = res(i) + wx(j) * wy(k) * values(sx(j), sy(k))
+            end do
+        end do
+    end do
+    end subroutine
+
+    subroutine interp_2d_keys_complex(values, nx, ny, x_min, y_min, dx, dy, x, y, n_pts, res,extrap)
+    integer, intent(in) :: nx, ny, n_pts
+    real, intent(in)    :: x_min, y_min, dx, dy
+    complex, intent(in) :: values(nx, ny)
+    real, intent(in)    :: x(n_pts), y(n_pts)
+    complex, intent(out):: res(n_pts)
+    logical, intent(in), optional :: extrap
+
+    integer :: i, j, k, ix, iy, idx, idy
+    integer :: sx(4), sy(4) ! Stencil indices
+    real    :: x_rel, y_rel, tx, ty, cur_x, cur_y
+    real    :: wx(4), wy(4)
+    logical :: extrapolation_allowed
+    
+    if (present(extrap)) then
+        extrapolation_allowed = extrap
+    else
+        extrapolation_allowed = .false.
+    end if
+    
+    ! Constants for Keys' kernel (a = -0.5)
+    do i = 1, n_pts
+
+        if (extrapolation_allowed) then 
+        cur_x = max(x_min, min(x(i), x_min + (nx-1)*dx))
+        cur_y = max(y_min, min(y(i), y_min + (ny-1)*dy))
+        else
+            cur_x = x(i)
+            cur_y = y(i)
+        endif 
+        ! Coordinate mapping
+        x_rel = (cur_x - x_min) / dx
+        y_rel = (cur_y - y_min) / dy
+        ix = floor(x_rel) + 1
+        iy = floor(y_rel) + 1
+        ! cycle if outside of bounds
+        if (ix < 1 .or. ix > nx .or. iy < 1 .or. iy > ny) then
+            ! res(i) = 0.0
+            cycle
+        end if
+        
+        ! Fractional distance
+        tx = x_rel - floor(x_rel)
+        ty = y_rel - floor(y_rel)
+
+        ! Generate Clamped Stencil Indices
+        ! This ensures that even at the very edge, we always have 4 points.
+        ! If index 0, take index 1. If index nx+1, take nx.
+        sx = [ix-1, ix, ix+1, ix+2]
+        sy = [iy-1, iy, iy+1, iy+2]
+        do j = 1, 4
+            sx(j) = max(1, min(sx(j), nx))
+            sy(j) = max(1, min(sy(j), ny))
+        end do
+
+        ! Calculate Keys' Weights (Catmull-Rom)
+        wx(1) = -0.5*tx**3 + tx**2 - 0.5*tx
+        wx(2) =  1.5*tx**3 - 2.5*tx**2 + 1.0
+        wx(3) = -1.5*tx**3 + 2.0*tx**2 + 0.5*tx
+        wx(4) =  0.5*tx**3 - 0.5*tx**2
+
+        wy(1) = -0.5*ty**3 + ty**2 - 0.5*ty
+        wy(2) =  1.5*ty**3 - 2.5*ty**2 + 1.0
+        wy(3) = -1.5*ty**3 + 2.0*ty**2 + 0.5*ty
+        wy(4) =  0.5*ty**3 - 0.5*ty**2
+
+        ! 2D Accumulation
         res(i) = (0.0, 0.0)
         do k = 1, 4
             do j = 1, 4

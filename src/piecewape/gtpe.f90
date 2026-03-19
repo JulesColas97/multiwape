@@ -491,7 +491,7 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,pml,flow2D,mesh,
 
     !dealocate solution
     ! deallocate(sol%phi)
-    ! deallocate(sol%p_over_p0)
+    deallocate(sol%p_over_p0)
     ! deallocate(sol%phi_temp)
     ! deallocate(sol%deltaL)
     deallocate(phi_a)

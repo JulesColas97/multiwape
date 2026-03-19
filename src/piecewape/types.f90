@@ -75,7 +75,7 @@ module types
     
     type mesh_2D
         integer                             :: nx, nz, nx_coarse, nz_coarse
-        real                                :: dx, dz, Lx, Lz, Lx_coarse, Lz_coarse, x0, z0
+        real                                :: dx, dz, Lx, Lz, Lx_coarse, Lz_coarse, x0, z0, dx_coarse
 
         real, allocatable, dimension(:)         :: x, x_coarse
         real, allocatable, dimension(:)         :: z, z_coarse

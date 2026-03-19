@@ -25,7 +25,7 @@ contains
     !! @param[inout]    mesh: the 2D mesh coresponding to tau propagation
     !! @param[inout]    dom: parameters of the 2D mesh coresponding to the kk angles
     !! @return
-    subroutine init_coarse_mesh(tau,simu,terrain2D, output)
+    subroutine init_coarse_mesh(tau,simu,terrain2D, pml, output, c0)
         use types
         use utils 
         use interpo
@@ -33,13 +33,14 @@ contains
 
         type(simulation), intent(in)                            :: simu
         type(terrain_elevation), intent(in)                     :: terrain2D
-        real, intent(in)                                        :: tau
+        type(perfectly_matched_layer), intent(in)               :: pml
+        real, intent(in)                                        :: tau, c0
         type(output_parameters), intent(in) :: output
 
 
         integer                                                 :: ii
         real                                                    :: pi = 3.141592653589793, tau_rad
-        real                                                    :: z_min, z_max
+        real                                                    :: z_min, z_max, f_min, L_pml
 
         ! conversion in rad
         tau_rad = tau*pi/180
@@ -71,6 +72,7 @@ contains
         ! ---------------------------------------------------------------------
         mesh%Lx_coarse = mesh%Lx+2*simu%domain_step
         mesh%nx_coarse = floor(mesh%Lx_coarse/output%dout)
+        mesh%dx_coarse = output%dout
         
         allocate(mesh%x_coarse(mesh%nx_coarse))
         do ii = 1, mesh%nx_coarse
@@ -97,11 +99,17 @@ contains
         ! create Z vector 
         ! ---------------------------------------------------------------------
         ! add heigh of the terrain (warning if terrain goes bellow zero this is not accounted for)
+        f_min = minval(simu%frequencies) 
+        L_pml = pml%size * simu%cfl * c0 / f_min
+
         z_min = minval(mesh%h_coarse)
-        z_max = maxval(mesh%h_coarse) +simu%Lz
-        mesh%Lz_coarse = z_max - z_min
+        z_max = maxval(mesh%h_coarse) + simu%Lz + L_pml
+
+        ! the total height of the domain may become higher thet zmax-zmin as the domain are tilted.
+        ! the maximum height should be simu%domain step (tilted by 90° which shoul never happened)
+        mesh%Lz_coarse = z_max - z_min  + simu%domain_step
         
-        mesh%nz_coarse =  floor(mesh%Lz_coarse/output%dout) + 1
+        mesh%nz_coarse =  floor(mesh%Lz_coarse/output%dout) + 2
         allocate(mesh%z_coarse(mesh%nz_coarse))
         do ii = 1, mesh%nz_coarse
             mesh%z_coarse(ii) = output%dout*(ii-1) + z_min
@@ -202,8 +210,8 @@ contains
 
         ! define solving mesh quantities
         mesh%dx = simu%cfl*c0/freq
-        if (mesh%dx> dout) then
-            mesh%dx = dout
+        if (mesh%dx> dout/5) then
+            mesh%dx = dout/5
         endif
         mesh%dz = mesh%dx
 
@@ -253,8 +261,8 @@ contains
             if (mesh%ac(ii+1)<mesh%ac(ii)) then 
                 mesh%Lxc(ii) = mesh%Lxc(ii) + tan(mesh%ac(ii) - mesh%ac(ii+1))*mesh%Lzc(ii)
             end if 
-            mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 10
-            mesh%nzc(ii) = floor(mesh%Lzc(ii)/mesh%dz) + 10
+            mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 3
+            mesh%nzc(ii) = floor(mesh%Lzc(ii)/mesh%dz) + 1
 
             do ii = 2,mesh%ndomain-1
             
@@ -282,14 +290,14 @@ contains
             endif 
 
 
-            mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 10
-            mesh%nzc(ii) = floor(mesh%Lzc(ii)/mesh%dz) + 10
+            mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 3
+            mesh%nzc(ii) = floor(mesh%Lzc(ii)/mesh%dz) + 1
             enddo 
 
             ii = mesh%ndomain     
             mesh%Lzc(ii) = mesh%Lzc(ii-1)/cos(mesh%ac(ii-1) - mesh%ac(ii))
             mesh%Lxc(ii) = mesh%Lxc(ii)
-            mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 1
+            mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 3
             mesh%nzc(ii) = floor(mesh%Lzc(ii)/mesh%dz) + 1
 
             mesh%nxmax = maxval(mesh%nxc)
@@ -421,8 +429,8 @@ contains
             mesh%nx = mesh%nxmax
             mesh%nz = mesh%nzmax
 
-            allocate(mesh%x_grid(mesh%nxmax, mesh%nzmax))
-            allocate(mesh%z_grid(mesh%nxmax, mesh%nzmax))
+            ! allocate(mesh%x_grid(mesh%nxmax, mesh%nzmax))
+            ! allocate(mesh%z_grid(mesh%nxmax, mesh%nzmax))
             allocate(mesh%x(mesh%nxmax))
             allocate(mesh%z(mesh%nzmax))
 
@@ -433,11 +441,11 @@ contains
 
             do ii = 1, mesh%nzmax
                 mesh%z(ii) = mesh%dz*(ii -1)
-                mesh%x_grid(:,ii) = mesh%x
+                ! mesh%x_grid(:,ii) = mesh%x
             enddo
 
             do ii = 1, mesh%nxmax
-                mesh%z_grid(ii,:) = mesh%z
+                ! mesh%z_grid(ii,:) = mesh%z
             enddo
 
             ! set the connectivty matrix 
