@@ -10,14 +10,14 @@ P0=7.6458e4
 
 ! Frequencies 
 nb_frequencies=1
-frequencies(1)=1000
+frequencies(1)=50
 
 ! Angles 
 nb_tau=1
 tau(1)=0
 
 ! Domain definition 
-Lx1=400.0
+Lx1=800.0
 Lx2=500.0
 Ly1=200.0
 Ly2=200.0
@@ -55,8 +55,8 @@ impedance_alphae=100.0
 
 ! External Flow 
 !------------------------------------------------------------------------------
-! if .true. read from twente LES
-external_flow=.false.
+! if .true. read for h5 files
+external_flow=.true.
 ! if .true. constant flow equal to u0
 uniform=.false.
 
@@ -66,13 +66,13 @@ u0=11
 
 ! path to LES data
 fname_flow='./ridge_flow.h5'
-Xs_flow=-400
+Xs_flow=0
 Ys_flow=0
 
 
 ! External Topography
 !------------------------------------------------------------------------------
-! if .true. read from twente LES
+! if .true. read from h5 files
 external_terrain=.true.
 
 ! path to topo file 
@@ -89,7 +89,7 @@ hill_height = 50.0
 
 ! Set output paramaters 
 !------------------------------------------------------------------------------
-dout=0.5
+dout=1
 nb_receiver_heights=3
 receiver_heights(1)=2.0, 10, 20
 side=.true.

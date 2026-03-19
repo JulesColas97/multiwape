@@ -1,0 +1,28 @@
+ read parameters
+         200          20         300
+ Dataset c does not exist, c set to c0
+ ===================
+ init propa angle :    0.0000000000000000     
+ Interpolate terrain elevation from file
+ added points           0           2           0           0
+ ** init 2D coarse mean flow 
+ Interpolation of external flow field flow
+ Interpolation of 3D flow
+ added points           0           2           0           0
+ added points           0           2           0           0
+ added points           0           2           0           0
+ interpolation time :  0.39517899999999995      s
+ mean flow written
+ -------------------
+ start propa for frequency:    1000.0000000000000     
+ Initialize with curvilinear mesh
+ init receiver
+ Module BC-SW
+ begin x loop ...
+ done.
+ x loop time :    8.2958019999999983      s
+ Quantity :    41.620870411325143      %
+ CL :   0.28584336993541648      %
+ Solve :    20.463422343010748      %
+ Interpo :   15.728702300272063      %
+ Writing solution

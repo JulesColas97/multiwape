@@ -8,7 +8,7 @@ gamma0=1.4
 
 ! Frequencies 
 nb_frequencies=1
-frequencies(1)=50
+frequencies(1)=1000
 
 ! Angles 
 nb_tau=1

@@ -7,7 +7,7 @@ import matplotlib.pyplot as plt
 
 # Define mesh 
 # -----------------------------------------------------------------------------
-x = np.linspace(0,800,200)
+x = np.linspace(-10,800,200)
 y = np.linspace(-100,100,20)
 z = np.linspace(0,300,400) + 0.01
 X, Y, Z = np.meshgrid(x, y, z, indexing='ij')
@@ -23,7 +23,7 @@ with h5py.File(fname,'w') as f:
 
 # Compute wind speed 
 # -----------------------------------------------------------------------------
-u,v,w, ds = calculate_delta_s_fft_2D(x,y,z,h,wind_dir_deg=90)
+u,v,w, ds = calculate_delta_s_fft_2D(x,y,z,h,uref=29, alpha=0.6, wind_dir_deg=90)
 
 # Interpolation on regular grid with absolute z heights
 # -----------------------------------------------------------------------------
@@ -52,25 +52,26 @@ w_interp  = interpoland((X,Y,Z_rel))
 plt.figure(figsize=(6, 7))
 # Interpolate terrain for absolute plotting height
 # cp = plt.contourf(X, Z_abs, U_field, levels=20, cmap='Spectral_r')
-plt.subplot(311)
+plt.subplot(211)
 cp = plt.pcolormesh(x, z_abs, u_interp[:,10,:].T,  cmap='YlGnBu_r')
 plt.fill_between(x, 0, h[:,10], color='dimgray', alpha=0.9)
-plt.colorbar(cp, label='u [m/s]')
-plt.ylabel("z [m]")
+plt.colorbar(cp, label='u (m/s)')
+plt.ylabel("z (m)")
 plt.gca().set_aspect("equal")
 
-plt.subplot(312)
-cp = plt.pcolormesh(x, z_abs, v_interp[:,10,:].T,  cmap='YlGnBu_r')
-plt.fill_between(x, 0, h[:,10], color='dimgray', alpha=0.9)
-plt.colorbar(cp, label='v [m/s]')
-plt.ylabel("z [m]")
-plt.gca().set_aspect("equal")
+# plt.subplot(312)
+# cp = plt.pcolormesh(x, z_abs, v_interp[:,10,:].T,  cmap='YlGnBu_r')
+# plt.fill_between(x, 0, h[:,10], color='dimgray', alpha=0.9)
+# plt.colorbar(cp, label='v [m/s]')
+# plt.ylabel("z [m]")
+# plt.gca().set_aspect("equal")
 
-plt.subplot(313)
+plt.subplot(212)
 cp = plt.pcolormesh(x, z_abs, w_interp[:,10,:].T,  cmap='YlGnBu_r')
 plt.fill_between(x, 0, h[:,10], color='dimgray', alpha=0.9)
-plt.colorbar(cp, label='w [m/s]')
-plt.ylabel("z [m]")
+plt.colorbar(cp, label='w (m/s)')
+plt.ylabel("z (m)")
+plt.xlabel("x (m)")
 plt.gca().set_aspect("equal")
 
 fname = "./ridge_flow.h5"
