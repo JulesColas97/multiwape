@@ -1,7 +1,7 @@
 $input
 ! general parameters 
 !------------------------------------------------------------------------------
-case_name='gtpe'
+case_name='multi'
 c0=333
 rho0=1.2
 gamma0=1.4
@@ -17,11 +17,11 @@ nb_tau=1
 tau(1)=0
 
 ! Domain definition 
-Lx1=800
+Lx1=500
 Lx2=500.0
 Ly1=200.0
 Ly2=200.0
-Lz=50
+Lz=100
 source_height=30
 
 
@@ -33,8 +33,8 @@ source_height=30
 ! for sound propagation in moving media. 
 ! The Journal of the Acoustical Society of America 155,
 ! 1086–1102. https://doi.org/10.1121/10.0024460
-pe_model=5
-multi_domain=.false. 
+pe_model=0
+multi_domain=.true. 
 domain_step=5
 
 ! Numerical parameters 

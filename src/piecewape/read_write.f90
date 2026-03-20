@@ -320,9 +320,11 @@ subroutine write_side2(case_name,tau,freq,sol,mesh)
     !     call write_3Darray(mesh%z_grid, nx, ny,ndom, 'z_grid',group_id)
     ! endif
     ! if (allocated(mesh%Lxc)) then 
-    !     call  write_1Darray(mesh%Lxc,mesh%ndomain,'Lxc',group_id)
-    !     call  write_1Darray(mesh%Lzc,mesh%ndomain,'Lzc',group_id)
-    !     call  write_1Darray(mesh%ac,mesh%ndomain,'ac',group_id)
+        call  write_1Darray(mesh%Lxc,mesh%ndomain,'Lxc',group_id)
+        call  write_1Darray(mesh%Lzc,mesh%ndomain,'Lzc',group_id)
+        call  write_1Darray(mesh%xc,mesh%ndomain,'xc',group_id)
+        call  write_1Darray(mesh%zc,mesh%ndomain,'zc',group_id)
+        call  write_1Darray(mesh%ac,mesh%ndomain,'ac',group_id)
     ! endif 
     nx = size(sol%deltaL_side,1)
     ny = size(sol%deltaL_side,2)

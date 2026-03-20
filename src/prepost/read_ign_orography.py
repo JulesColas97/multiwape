@@ -43,3 +43,35 @@ def get_altitudes(points, chunk_size=5000):
     except Exception as e:
         print(f"Erreur : {e}")
         return []
+
+def read_topography(lat_center, lon_center, R, N, normalized=False, set_0_to_corner=False):
+
+    lat_step = 1 / 111111
+    lon_step = 1 / (111111 * np.cos(np.radians(lat_center)))
+
+    lon_min = lon_center - 0.5 * R * lon_step
+    lon_max = lon_center + 0.5 * R * lon_step
+
+    lat_min = lat_center - 0.5 * R * lat_step
+    lat_max = lat_center + 0.5 * R * lat_step
+
+    lon = np.linspace(lon_min, lon_max, N)
+    lat = np.linspace(lat_min, lat_max, N)
+
+    lons, lats = np.meshgrid(lon,lat,indexing="ij")
+    points_gps = list(zip(lons.ravel(), lats.ravel()))
+
+    print(f"Récupération des données IGN...")
+    altitudes = np.array(get_altitudes(points_gps)).reshape(lons.shape)
+
+    if normalized:
+        altitudes -= np.min(altitudes)
+    
+    x = (lons[:,0])/lon_step
+    y = (lats[0,:])/lat_step
+    if set_0_to_corner:
+        x -= np.min(x)
+        y -= np.min(y)
+    
+
+    return x, y, altitudes

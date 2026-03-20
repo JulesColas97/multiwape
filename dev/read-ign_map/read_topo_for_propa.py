@@ -56,15 +56,18 @@ lat_max = 45.0 + 30.0/60
 lon_center = 5.53
 lat_center = 44.98
 
-
 # Col du Lac Blanc 
 lat_center = 45.13
 lon_center = 6.12
 
+# Flaine
+lat_center = 45.99
+lon_center = 6.73
+
 lat_step = 1 / 111111
 lon_step = 1 / (111111 * np.cos(np.radians(lat_center)))
 
-R = 2000
+R = 5000
 lon_min = lon_center - 0.5 * R * lon_step
 lon_max = lon_center + 0.5 * R * lon_step
 
@@ -112,7 +115,7 @@ plt.figure()
 plt.plot(x, altitudes[:,50])
 
 # save flow 
-fname = "./CLB_1.h5"
+fname = "./flaine_1.h5"
 with h5py.File(fname,'w') as f:
     f.create_dataset("h", data=altitudes)
     f.create_dataset("x", data=x)

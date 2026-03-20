@@ -176,10 +176,10 @@ contains
         z_temp(:,:) = mesh%z_grid(1:nx:nbout, 1:nz)
 
 
-        dx  = flow2D%x(2,1) - flow2D%x(1,1)
-        dz  = flow2D%z(1,2) - flow2D%z(1,1)
         if (flow2D%ext) then
 
+            dx  = flow2D%x(2,1) - flow2D%x(1,1)
+            dz  = flow2D%z(1,2) - flow2D%z(1,1)
             ! interpolation with spline Keys 
             c_temp = c0
             call bilinear_interp(flow2D%u, mesh%x_coarse(1), mesh%z_coarse(1), dx, &

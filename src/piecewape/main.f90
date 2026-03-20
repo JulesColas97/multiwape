@@ -154,7 +154,7 @@ do kk = 1,size(simu%tau)
     call clean_coarse_mesh(terrain2D%ext)
 
 
-    if (simu%external_flow) then 
+    ! if (simu%external_flow) then 
         deallocate(flow2D%u)
         deallocate(flow2D%w)
         deallocate(flow2D%c)
@@ -169,7 +169,7 @@ do kk = 1,size(simu%tau)
         ! deallocate(flow2D%cKnot)
         ! deallocate(flow2D%ctx)
         ! deallocate(flow2D%cty)
-    endif 
+    ! endif 
 ! if delta L true then compute delta L over all frequencies
 enddo
 ! end loop over angles 

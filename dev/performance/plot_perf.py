@@ -108,11 +108,11 @@ mem_kb = [752, 1087, 1422, 1757, 2091, 2761, 3430, 4099]
 
 plt.figure()
 plt.subplot(121)
-plt.plot(R,t,'+--', color='tab:orange')
+plt.plot(Lz,t,'+--', color='tab:orange')
 plt.xlabel("Lz (m)")
 plt.ylabel("TCPU (s)")
 plt.subplot(122)
-plt.plot(R,mem_kb,'+--', color='tab:orange')
+plt.plot(Lz,mem_kb,'+--', color='tab:orange')
 plt.xlabel("Lz (m)")
 plt.ylabel("RSS (MB)")
 plt.legend(["gtpe", "multi"])
@@ -127,11 +127,11 @@ t = [7.0, 10.3, 13.7, 17.6, 23.4, 29.8, 44.8, 58.6]
 mem_kb = [91, 114, 142, 176, 218, 325, 463, 629]
 
 plt.subplot(121)
-plt.plot(R,t,'+--', color='tab:blue')
+plt.plot(Lz,t,'+--', color='tab:blue')
 plt.xlabel("Lz (m)")
 plt.ylabel("TCPU (s)")
 plt.subplot(122)
-plt.plot(R,mem_kb,'+--', color='tab:blue')
+plt.plot(Lz,mem_kb,'+--', color='tab:blue')
 plt.xlabel("Lz (m)")
 plt.ylabel("RSS (MB)")
 plt.legend(["gtpe", "multi"])

@@ -80,7 +80,7 @@ contains
         allocate(phi0_temp(mesh%nzmax))
         allocate(x0(mesh%nzmax))
         allocate(z0(mesh%nzmax))
-
+        sol%deltaL_side = 20000
 
         print*, 'start vector PE propagation...'
         CALL CPU_TIME(start)
@@ -103,8 +103,12 @@ contains
         do kk=1,mesh%nzc(idom)
             z0(kk) = z_grid(1,kk,1)
         enddo
-        phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(z0-abs_source_height))**2)* &
-            & (exp(-((freq%k0*(z0-abs_source_height))**2)/3))
+
+        phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z-source_height))**2)* &
+            & (exp(-((freq%k0*(mesh%z-source_height))**2)/3))
+
+        ! phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(z0-abs_source_height))**2)* &
+        !     & (exp(-((freq%k0*(z0-abs_source_height))**2)/3))
 
         ! loop over the domain 
         !----------------------------------------------------------------------
@@ -128,7 +132,6 @@ contains
         call init_meanflow_freq(pe_model,mesh,output%nbout,nx,nz,var0%c,idom)
         CALL CPU_TIME(finish_flow)
         t_flow = t_flow + finish_flow - start_flow
-
 
         CALL CPU_TIME(start_solve)
         allocate(sol%phi(nx, nz))
@@ -187,6 +190,8 @@ contains
 
             call bilinear_interp(sol%p_over_p0, 0.0, 0.0, mesh%dx, mesh%dz, &
             x_coarse_grid_rot, z_coarse_grid_rot, sol%deltaL_side)
+            
+
             ! call spline2D_interp(sol%p_over_p0(1:nx,1:nz,idom), mesh%x, mesh%z, &
             !     x_coarse_grid_rot, z_coarse_grid_rot, sol%deltaL_side)
         end if

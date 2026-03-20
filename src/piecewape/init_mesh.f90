@@ -70,13 +70,13 @@ contains
 
         ! create X vector
         ! ---------------------------------------------------------------------
-        mesh%Lx_coarse = mesh%Lx+2*simu%domain_step
+        mesh%Lx_coarse = mesh%Lx+2*simu%domain_step + 20
         mesh%nx_coarse = floor(mesh%Lx_coarse/output%dout)
         mesh%dx_coarse = output%dout
         
         allocate(mesh%x_coarse(mesh%nx_coarse))
         do ii = 1, mesh%nx_coarse
-        mesh%x_coarse(ii) = output%dout*(ii -1)
+        mesh%x_coarse(ii) = output%dout*(ii -1) - 20
         enddo
 
         ! create Terrain elevation 
@@ -199,7 +199,7 @@ contains
         real, intent(in)                                        :: dout
 
         integer                                                 :: ii, jj, kk
-        real                                                    :: pi = 3.141592653589793, tau_rad, ax, az, bx, bz
+        real                                                    :: pi = 3.141592653589793, tau_rad, ax, az, bx, bz, xc0
         logical                                                 :: flag
 
         ! conversion in rad
@@ -232,9 +232,18 @@ contains
             allocate(mesh%nzc(mesh%ndomain))
             allocate(mesh%ac(mesh%ndomain))
 
+
+            call find_first_xc(mesh%x_coarse, mesh%h_coarse, mesh%nx_coarse, simu%source_height + mesh%h_coarse(20), xc0, flag)
+
+            if (.not. flag) then 
+                print*, "did not find first position for multi domain"
+                stop 
+            endif 
+            print*, "first position at ", xc0
+
             ! set th initial  x coordinate of each sub domain 
             do ii = 1, mesh%ndomain+1
-            mesh%xc(ii) = simu%domain_step * (ii-1)
+            mesh%xc(ii) = simu%domain_step * (ii-1) + xc0
             enddo
 
             ! set the initial  z coordinate  of each subdomain 

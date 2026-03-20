@@ -101,4 +101,31 @@ contains
     
     end subroutine
 
+    subroutine find_first_xc(x, h, n, z0, x0, found)
+        integer, intent(in) :: n
+        real, intent(in) :: x(n), h(n), z0
+        real, intent(out) :: x0
+        logical, intent(out) :: found
+        
+        integer :: i
+        real :: slope, intercept, a, b, candidate_x
+        
+        found = .false.
+
+        ! Check each segment [x_i, x_{i+1}]
+        do i = 1, n-1
+            slope = (h(i+1) - h(i)) / (x(i+1) - x(i))
+            
+            
+            ! candidate_x = (slope * (z0 - h(i) + slope * x(i))) / (1.0 + slope**2)
+            candidate_x = slope * (z0 - h(i)) 
+
+            ! Check if the calculated x falls within the current segment
+            if (candidate_x >= x(i) .and. candidate_x <= x(i+1)) then
+                x0 = candidate_x
+                found = .true.
+                return 
+            end if
+        end do
+    end subroutine
 end module geometry_utils
