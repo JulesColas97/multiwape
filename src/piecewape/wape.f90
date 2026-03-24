@@ -104,12 +104,16 @@ contains
             z0(kk) = z_grid(1,kk,1)
         enddo
 
-        phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z-source_height))**2)* &
-            & (exp(-((freq%k0*(mesh%z-source_height))**2)/3))
+        ! phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z-source_height))**2)* &
+        !     & (exp(-((freq%k0*(mesh%z-source_height))**2)/3))
+
+        abs_source_height = -(0.0-mesh%xc(1))*sin(mesh%ac(1)) + (mesh%source_height_abs - mesh%zc(1))*cos(mesh%ac(1))
+        phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z-abs_source_height))**2)* &
+            & (exp(-((freq%k0*(mesh%z-abs_source_height))**2)/3))
 
         ! phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(z0-abs_source_height))**2)* &
         !     & (exp(-((freq%k0*(z0-abs_source_height))**2)/3))
-
+        ! print*, phi0(:,1)
         ! loop over the domain 
         !----------------------------------------------------------------------
         do idom=1, mesh%ndomain
@@ -141,7 +145,7 @@ contains
             f, freq%k0, imp%beta, var0%c,  &
             pe_model,  flow2D%h10, flow2D%h12, flow2D%h20, &
             flow2D%h22, flow2D%m, output%nbout, pml, mesh%dx, mesh%dz,  &
-            mesh%x_grid, mesh%z_grid,abs_source_height)
+            mesh%x_grid, mesh%z_grid,mesh%source_height_abs)
 
         deallocate(flow2D%h10)
         deallocate(flow2D%h12)

@@ -5,7 +5,7 @@ import matplotlib.pyplot as plt
 
 import h5py 
 # dark_markdown()
-freq = 200
+freq = 50
 tau = 0
 # Inputs
 # ------------------------------------------------------------------------------
@@ -17,6 +17,7 @@ plt.figure()
 pe.read_carto(f"./no_flow/p1_{tau:04d}.h5")
 pe.plotSide(freq=freq,cmap="RdBu_r")
 plt.clim(-10,10)
+plt.colorbar()
 
 # plt.figure()
 # pe.read_carto(f"./no_flow/p1_{tau_op:04d}.h5")
@@ -54,7 +55,7 @@ z_coarse_grid_rot = -(-10-xc[0])*sin(ac[0]) +(210-zc[0])*cos(ac[0])
 
 print(x_coarse_grid_rot)
 print(z_coarse_grid_rot)
-for ii in range(0,Lxc.size,5):
+for ii in range(0,Lxc.size, 5):
     x0 = xc[ii] 
     z0 = zc[ii]
 
@@ -66,8 +67,8 @@ for ii in range(0,Lxc.size,5):
     
     x3 = x0  - Lzc[ii] * np.sin(ac[ii])
     z3 = z0  + Lzc[ii] * np.cos(ac[ii])
-    plt.plot([x0, x1, x2, x3, x0],[z0, z1, z2, z3, z0]
-             , linewidth='1', color="k")
+    # plt.plot([x0, x1, x2, x3, x0],[z0, z1, z2, z3, z0]
+    #          , linewidth='1', color="k")
 
 plt.gca().set_aspect("equal")
 

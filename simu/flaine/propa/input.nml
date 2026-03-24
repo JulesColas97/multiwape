@@ -22,12 +22,13 @@ Lx2=500.0
 Ly1=500.0
 Ly2=500.0
 Lz=100
-source_height=10
+source_height=40
 
 
 ! type of PE model 
 ! 0: wape, 1: wape_m, 2: wape_eff, 3: nape, 4: nape_eff, 5: GT-PE
 ! the definition of the model are given in Table 1 of 
+
 ! Ostashev, V.E., Colas, J., Dragna, D., Wilson, D.K., 2024. 
 ! Phase-preserving narrow- and wide-angle parabolic equations 
 ! for sound propagation in moving media. 
@@ -89,7 +90,7 @@ hill_height = 50.0
 
 ! Set output paramaters 
 !------------------------------------------------------------------------------
-dout=2
+dout=1
 nb_receiver_heights=3
 receiver_heights(1)=1.0,2.0,5.0
 side=.true.

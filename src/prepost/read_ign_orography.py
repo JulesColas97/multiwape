@@ -72,6 +72,10 @@ def read_topography(lat_center, lon_center, R, N, normalized=False, set_0_to_cor
     if set_0_to_corner:
         x -= np.min(x)
         y -= np.min(y)
+    else: 
+        x -= 0.5* (np.max(x) + np.min(x))
+        y -= 0.5* (np.max(y) + np.min(y))
+
     
 
     return x, y, altitudes

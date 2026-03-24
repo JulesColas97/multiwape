@@ -25,7 +25,7 @@ for name, (x,y) in points.items():
                          lat_center + (y-3000)*lat_step)
     
 R = 1000
-N = 200
+N = 51
 for name, (lon_center, lat_center) in points_gps.items():
     x, y, altitudes = read_topography(lat_center, lon_center, R, N, normalized=True)
     fname = f"./flaine_{name}.h5"

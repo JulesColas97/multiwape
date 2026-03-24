@@ -203,9 +203,12 @@ subroutine propa_1angle_1freq_1domain(phi0, phi, p_over_p0, f, k0, beta, c0,  &
        
         if (kk>2) then 
             do ii=1,nz
-                p_over_p0(kk-1,ii) = abs(sqrt(x_grid(kk-1,ii) +  &
-                    (z_grid(kk-1,ii)-Zs)**2/x_grid(kk-1,ii)) * ((1 - mach(index,ii))*phi(kk-1,ii) + &
-                    (eye*mach(index,ii)/(2*k0*dx))*(phi(kk,ii)-phi(kk-2,ii))))
+                ! p_over_p0(kk-1,ii) = abs(sqrt(x_grid(kk-1,ii) +  &
+                !     (z_grid(kk-1,ii)-Zs)**2/x_grid(kk-1,ii)) * ((1 - mach(index,ii))*phi(kk-1,ii) + &
+                !     (eye*mach(index,ii)/(2*k0*dx))*(phi(kk,ii)-phi(kk-2,ii))))
+                p_over_p0(kk-1,ii) =  sqrt(sqrt((x_grid(kk-1,ii)**2 +(z_grid(kk-1,ii)-Zs)**2))) * &
+                    abs((1 - mach(index,ii))*phi(kk-1,ii) + &
+                    (eye*mach(index,ii)/(2*k0*dx))*(phi(kk,ii)-phi(kk-2,ii)))
             enddo
         end if 
         end if 

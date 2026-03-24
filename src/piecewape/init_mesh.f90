@@ -70,13 +70,13 @@ contains
 
         ! create X vector
         ! ---------------------------------------------------------------------
-        mesh%Lx_coarse = mesh%Lx+2*simu%domain_step + 20
+        mesh%Lx_coarse = mesh%Lx+3*simu%domain_step  + 50
         mesh%nx_coarse = floor(mesh%Lx_coarse/output%dout)
         mesh%dx_coarse = output%dout
         
         allocate(mesh%x_coarse(mesh%nx_coarse))
         do ii = 1, mesh%nx_coarse
-        mesh%x_coarse(ii) = output%dout*(ii -1) - 20
+        mesh%x_coarse(ii) = output%dout*(ii -1) - 50
         enddo
 
         ! create Terrain elevation 
@@ -188,7 +188,8 @@ contains
     subroutine init_mesh(tau,freq,c0,simu,terrain2D,pml,dout)
         use types
         use utils
-        use interpo
+        ! use interpo
+        use interpoland_1D
         use geometry_utils
         implicit none
 
@@ -232,8 +233,9 @@ contains
             allocate(mesh%nzc(mesh%ndomain))
             allocate(mesh%ac(mesh%ndomain))
 
-
-            call find_first_xc(mesh%x_coarse, mesh%h_coarse, mesh%nx_coarse, simu%source_height + mesh%h_coarse(20), xc0, flag)
+            mesh%source_height = simu%source_height
+            mesh%source_height_abs = mesh%source_height + interpolate_1D(mesh%hknot, mesh%htx, 0.0)
+            call find_first_xc(mesh%x_coarse, mesh%hKnot, mesh%htx, mesh%nx_coarse, simu%source_height, xc0, flag)
 
             if (.not. flag) then 
                 print*, "did not find first position for multi domain"
@@ -248,7 +250,7 @@ contains
 
             ! set the initial  z coordinate  of each subdomain 
             if (terrain2D%ext .eqv. .true.) then 
-                call interpolate_1D(mesh%hKnot, mesh%htx, mesh%xc, mesh%zc)
+                mesh%zc =  interpolate_1D(mesh%hKnot, mesh%htx, mesh%xc)
             else if (terrain2D%gaussian_hill .eqv. .true.) then 
                 mesh%zc = prof_h(mesh%xc,terrain2D%hh,terrain2D%hl,tau_rad,terrain2D%hpos)
             else
@@ -382,7 +384,7 @@ contains
             allocate(mesh%hpp(mesh%nx))
 
             if (terrain2D%ext .eqv. .true.) then 
-                call interpolate_1D(mesh%hKnot, mesh%htx, mesh%x, mesh%h)
+                mesh%h = interpolate_1D(mesh%hKnot, mesh%htx, mesh%x)
                 do ii= 2, mesh%nx-1
                 mesh%hp(ii) = (mesh%h(ii+1) - mesh%h(ii))/mesh%dx
                 mesh%hpp(ii) = (mesh%h(ii+1) -2*mesh%h(ii) +mesh%h(ii-1))/(mesh%dx**2)

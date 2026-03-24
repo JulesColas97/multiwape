@@ -748,8 +748,8 @@ subroutine interpolate_1D(hKnot,tx, x2, hval)
     ! input variables
     !-------------------------------------------------------------------------------
 
-    real,allocatable,  dimension (:),intent(in)         :: hKnot
-    real,allocatable,  dimension (:),intent(in)         :: tx
+    real, dimension (:),intent(in)         :: hKnot
+    real,  dimension (:),intent(in)         :: tx
 
     real, dimension (:),intent(in)                      :: x2
     real,allocatable,  dimension (:),intent(inout)      :: hval

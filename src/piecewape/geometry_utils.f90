@@ -101,31 +101,91 @@ contains
     
     end subroutine
 
-    subroutine find_first_xc(x, h, n, z0, x0, found)
+    subroutine find_first_xc(x, hknot, htx, n, z0, x0, found)
+        use interpoland_1D 
+        real, dimension(:), intent(in) :: x, hknot, htx
         integer, intent(in) :: n
-        real, intent(in) :: x(n), h(n), z0
+        real, intent(in) :: z0
         real, intent(out) :: x0
         logical, intent(out) :: found
-        
-        integer :: i
-        real :: slope, intercept, a, b, candidate_x
-        
-        found = .false.
 
-        ! Check each segment [x_i, x_{i+1}]
-        do i = 1, n-1
-            slope = (h(i+1) - h(i)) / (x(i+1) - x(i))
-            
-            
-            ! candidate_x = (slope * (z0 - h(i) + slope * x(i))) / (1.0 + slope**2)
-            candidate_x = slope * (z0 - h(i)) 
+        real :: h0, z_target , x_step, x_max, x_min, x_left, x_right
+        real :: slope, g_left, g_right, WINDOW=5
+        integer :: steps=1000, ii
+        logical :: found_bracket
 
-            ! Check if the calculated x falls within the current segment
-            if (candidate_x >= x(i) .and. candidate_x <= x(i+1)) then
-                x0 = candidate_x
-                found = .true.
-                return 
+
+        h0 = interpolate_1D(hknot, htx, 0.0)
+        x0 = 0.0
+        z_target = z0 + h0 
+        
+        x_min = x(1)
+        x_max = x(n)
+
+        steps = 500  ! Number of intervals for the global scan
+        x_step = (x_max - x_min) / real(steps)
+        found_bracket = .false.
+
+        
+        ! 1. Global Scan: Look for a sign change in g_func
+        do ii = 0, steps - 1
+            x_left = x_min + ii * x_step
+            x_right = x_left + x_step
+            slope = (interpolate_1D(hknot, htx, x_left+WINDOW) - interpolate_1D(hknot, htx,x_left))/WINDOW
+            g_left = (z_target - interpolate_1D(hknot, htx,x_left)) * slope - x_left
+            
+            slope = (interpolate_1D(hknot, htx,x_right+WINDOW) - interpolate_1D(hknot, htx, x_right))/WINDOW
+            g_right = (z_target - interpolate_1D(hknot, htx,x_right)) * slope - x_right
+
+            if (g_left * g_right <= 0.0) then
+                found_bracket = .true.
+                exit ! Found the segment containing the root
             end if
         end do
-    end subroutine
+        x0 = x_left
+
+
+
+    end subroutine 
+
+    ! subroutine find_first_xc(x, hknot, htx, n, z0, x0, found)
+    !     use  interpoland_1D
+    !     integer, intent(in) :: n
+    !     real, intent(in) :: x(n),z0
+    !     real,  dimension (:),intent(in)         :: hKnot
+    !     real,  dimension (:),intent(in)         :: htx
+    !     real, intent(out) :: x0
+    !     logical, intent(out) :: found
+    !
+    !     integer :: i
+    !     real, dimension(:), allocatable :: x_stencil, h_stencil
+    !     real :: slope, intercept, a, b, candidate_x, z0_abs
+    !     real, allocatable, dimension (:) :: x0_dummy, h0_dummy
+    !
+    !     found = .false.
+    !     h0 = interpolate_1D(hKnot, htx, x0, h0)
+    !
+    !     z0_abs = h0 + z0 
+    !     print*, z0
+    !     print*, h0_dummy(1)
+    !     print*, z0_abs
+    !
+    !     ! Check each segment [x_i, x_{i+1}]
+    !     do i = 1, n-1
+    !         x_stencil(1) = x(i)
+    !         x_stencil(2) = x(i) + 5
+    !         call interpolate_1D(hKnot, htx, x_stencil, h_stencil)
+    !         slope = (h_stencil(2) - h_stencil(1)) / (5)
+    !
+    !         ! candidate_x = (slope * (z0 - h(i) + slope * x(i))) / (1.0 + slope**2)
+    !         candidate_x = slope * (z0_abs - h_stencil(1)) 
+    !
+    !         ! Check if the calculated x falls within the current segment
+    !         if (candidate_x >= x(i) .and. candidate_x <= x(i+1)) then
+    !             x0 = candidate_x
+    !             found = .true.
+    !             return
+    !         end if
+    !     end do
+    ! end subroutine
 end module geometry_utils
