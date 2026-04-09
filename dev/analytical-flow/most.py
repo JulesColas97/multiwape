@@ -31,11 +31,17 @@ def psi_h(z, L):
     else: # neutral 
         return 0 
 
-def calculate_most_profiles(z_array, u_star, kappa, z0, L, theta_star, theta_ref):
-    psi_m_z = psi_m(z_array, L)
-    psi_h_z = psi_h(z_array, L)
-    u = (u_star / kappa) * (np.log(z_array / z0)- psi_m_z)
-    theta = theta_ref + (theta_star / kappa) * (np.log(z_array / z0) - psi_h_z)
+def calculate_most_profiles(z_array, u_star, z0=0.01, L=1000, theta_star=0.0, theta_ref=293):
+    kappa = 0.41
+    if L is not None:
+        psi_m_z = psi_m(z_array, L)
+        psi_h_z = psi_h(z_array, L)
+    else :
+        psi_m_z = 0
+        psi_h_z = 0
+
+    u = (u_star / kappa) * (np.log((z_array+z0) / z0)- psi_m_z)
+    theta = theta_ref + (theta_star / kappa) * (np.log((z_array+z0) / z0) - psi_h_z)
     return u, theta
 
 
@@ -59,21 +65,21 @@ if __name__ == "__main__":
     
     # unstable 
     L = -50           # Obukhov Length (m) -> Negative implies Unstable
-    u_100, _ = calculate_most_profiles(100, 1, kappa, z0, L, theta_star, theta_ref)
+    u_100, _ = calculate_most_profiles(100, 1,  z0, L, theta_star, theta_ref)
     u_star = u_target/u_100
-    u_unstable, theta_unstable = calculate_most_profiles(z, u_star, kappa, z0, L, theta_star, theta_ref)
+    u_unstable, theta_unstable = calculate_most_profiles(z, u_star,  z0, L, theta_star, theta_ref)
     
-    # unstable 
-    L = 100           # Obukhov Length (m) -> Negative implies Unstable
-    u_100, _ = calculate_most_profiles(100, 1, kappa, z0, L, theta_star, theta_ref)
+    # stable 
+    L = 50           # Obukhov Length (m) -> Negative implies Unstable
+    u_100, _ = calculate_most_profiles(100, 1,  z0, L, theta_star, theta_ref)
     u_star = u_target/u_100
-    u_stable, theta_stable = calculate_most_profiles(z, u_star, kappa, z0, L, theta_star, theta_ref)
+    u_stable, theta_stable = calculate_most_profiles(z, u_star,  z0, L, theta_star, theta_ref)
     
     # neutral
     L = 1000           # Obukhov Length (m) -> Negative implies Unstable
-    u_100, _ = calculate_most_profiles(100, 1, kappa, z0, L, theta_star, theta_ref)
+    u_100, _ = calculate_most_profiles(100, 1, z0, L, theta_star, theta_ref)
     u_star = u_target/u_100
-    u_neutral, theta_neutral = calculate_most_profiles(z, u_star, kappa, z0, L, theta_star, theta_ref)
+    u_neutral, theta_neutral = calculate_most_profiles(z, u_star, z0, L, theta_star, theta_ref)
     
     
     
