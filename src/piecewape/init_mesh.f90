@@ -41,6 +41,7 @@ contains
         integer                                                 :: ii
         real                                                    :: pi = 3.141592653589793, tau_rad
         real                                                    :: z_min, z_max, f_min, L_pml
+        real, allocatable, dimension(:) ::  x_temp
 
         ! conversion in rad
         tau_rad = tau*pi/180
@@ -70,28 +71,46 @@ contains
 
         ! create X vector
         ! ---------------------------------------------------------------------
-        mesh%Lx_coarse = mesh%Lx+3*simu%domain_step  + 50
+        mesh%Lx_coarse = mesh%Lx+2*simu%domain_step
         mesh%nx_coarse = floor(mesh%Lx_coarse/output%dout)
         mesh%dx_coarse = output%dout
         
         allocate(mesh%x_coarse(mesh%nx_coarse))
         do ii = 1, mesh%nx_coarse
-        mesh%x_coarse(ii) = output%dout*(ii -1) - 50
+        mesh%x_coarse(ii) = output%dout*(ii -1)
         enddo
 
         ! create Terrain elevation 
         ! ---------------------------------------------------------------------
-        allocate(mesh%H_coarse(mesh%nx_coarse))
         ! compute terrain height 
         if (terrain2D%ext .eqv. .true.) then 
             print*, "Interpolate terrain elevation from file"
+            ! Create a 2D interpolate (must be larger that x_coarse to be able to find the first 
+            ! receiver position
+            allocate(x_temp(floor((mesh%Lx_coarse + 100)/output%dout)))
+            do ii=1, floor((mesh%Lx_coarse + 100.0)/output%dout)
+                x_temp(ii) =  output%dout * (ii-1) - 50.0
+            enddo 
+            
+            call interpolate_from_2D_to_1D(terrain2D%h, terrain2D%x, terrain2D%y,  &
+                mesh%h_coarse, terrain2D%Xs, terrain2D%Ys, & 
+                x_temp, tau_rad)
+            call create_1D_interpoland(mesh%h_coarse, x_temp, mesh%hKnot, mesh%htx)
+            deallocate(x_temp)
+            deallocate(mesh%h_coarse)
+
+            ! interpolate h on coarse mesh 
+            allocate(mesh%h_coarse(mesh%nx_coarse))
             call interpolate_from_2D_to_1D(terrain2D%h, terrain2D%x, terrain2D%y,  &
                 mesh%h_coarse, terrain2D%Xs, terrain2D%Ys, & 
                 mesh%x_coarse, tau_rad)
-            call create_1D_interpoland(mesh%h_coarse, mesh%x_coarse, mesh%hKnot, mesh%htx)
+            
+
         else if (terrain2D%gaussian_hill .eqv. .true.) then 
+            allocate(mesh%h_coarse(mesh%nx_coarse))
             mesh%h_coarse = prof_h(mesh%x_coarse, terrain2D%hh, terrain2d%hl, tau_rad, terrain2D%hpos)
         else
+            allocate(mesh%h_coarse(mesh%nx_coarse))
             mesh%h_coarse = 0.0
         endif 
 
@@ -234,7 +253,7 @@ contains
             allocate(mesh%ac(mesh%ndomain))
 
             mesh%source_height = simu%source_height
-            mesh%source_height_abs = mesh%source_height + interpolate_1D(mesh%hknot, mesh%htx, 0.0)
+            mesh%source_height_abs = mesh%source_height + interpolate(mesh%hknot, mesh%htx, 0.0)
             call find_first_xc(mesh%x_coarse, mesh%hKnot, mesh%htx, mesh%nx_coarse, simu%source_height, xc0, flag)
 
             if (.not. flag) then 
@@ -250,7 +269,7 @@ contains
 
             ! set the initial  z coordinate  of each subdomain 
             if (terrain2D%ext .eqv. .true.) then 
-                mesh%zc =  interpolate_1D(mesh%hKnot, mesh%htx, mesh%xc)
+                mesh%zc =  interpolate(mesh%hKnot, mesh%htx, mesh%xc)
             else if (terrain2D%gaussian_hill .eqv. .true.) then 
                 mesh%zc = prof_h(mesh%xc,terrain2D%hh,terrain2D%hl,tau_rad,terrain2D%hpos)
             else
@@ -384,7 +403,7 @@ contains
             allocate(mesh%hpp(mesh%nx))
 
             if (terrain2D%ext .eqv. .true.) then 
-                mesh%h = interpolate_1D(mesh%hKnot, mesh%htx, mesh%x)
+                mesh%h = interpolate(mesh%hKnot, mesh%htx, mesh%x)
                 do ii= 2, mesh%nx-1
                 mesh%hp(ii) = (mesh%h(ii+1) - mesh%h(ii))/mesh%dx
                 mesh%hpp(ii) = (mesh%h(ii+1) -2*mesh%h(ii) +mesh%h(ii-1))/(mesh%dx**2)

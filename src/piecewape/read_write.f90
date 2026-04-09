@@ -59,10 +59,11 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     character(len=40)                   :: case_name
     integer                             :: nb_tau=1000
     integer                             :: nb_frequencies=1000
-    real,allocatable,dimension(:)        :: tau
+    real,allocatable,dimension(:)       :: tau
     real, allocatable,dimension(:)      :: frequencies
 
     real                                :: Lx1,Lx2,Ly1,Ly2,Lz
+    real :: taumin, taumax, dtau 
     real                                :: source_height
     real                                :: cfl
 
@@ -101,9 +102,10 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     real                                :: hill_length, hill_height, hill_pos
     logical :: multi_domain
     real :: domain_step
+    integer :: i
 
     ! define element to be read from input.nml
-    namelist/input/ case_name, nb_frequencies, nb_tau, tau, frequencies, &
+    namelist/input/ case_name, nb_frequencies, nb_tau, tau,taumin, taumax, frequencies, &
                     Lx1,Lx2,Ly1,Ly2,Lz,cfl, &                  
                     continuation,dout, nbout, nb_receiver_heights, receiver_heights,xplane,yplane, &
                     nb_xplane,nb_yplane, side, &
@@ -124,6 +126,12 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     allocate(receiver_heights(nb_receiver_heights))
     allocate(xplane(10))
     allocate(yplane(10))
+
+    taumin = -1e30
+    taumax = -1e30
+    nb_tau = -1
+    tau = -1e30
+
 
     ! Default values if input not present in the input.nml file
     nb_xplane = 0
@@ -192,12 +200,34 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
 
     ! because we are using define type some of elements must be read and the assign to the structure
     simu%case_name = case_name
-    simu%nb_tau = nb_tau
-    simu%nb_freq = nb_frequencies
-    allocate(simu%tau(simu%nb_tau))
-    allocate(simu%frequencies(simu%nb_freq))
 
-    simu%tau = tau(1:simu%nb_tau)
+    if (taumin > -1e20 .and. taumax > -1e20 .and. nb_tau > 0) then
+        ! CASE A: Build from min/max/count
+        print *, "Generating tau vector from taumin/taumax..."
+        simu%nb_tau = nb_tau
+        allocate(simu%tau(simu%nb_tau))
+        if (nb_tau == 1) then
+            simu%tau(1) = taumin
+        else
+            dtau = (taumax - taumin) / real(nb_tau)
+            do i = 1, nb_tau
+                simu%tau(i) = taumin + real(i-1) * dtau
+            end do
+        end if
+        print*, simu%tau
+    else if (tau(1) > -1e20 .and. nb_tau > 0) then
+        ! CASE B: Use the vector provided in the NML directly
+        print *, "Using tau vector provided in namelist..."
+        simu%nb_tau = nb_tau 
+        allocate(simu%tau(simu%nb_tau))
+        simu%tau = tau(1:simu%nb_tau)
+    else
+        print *, "Error: Insufficient angle information in namelist."
+        stop
+    end if
+
+    simu%nb_freq = nb_frequencies
+    allocate(simu%frequencies(simu%nb_freq))
     simu%frequencies= frequencies(1:simu%nb_freq)
 
     simu%Lx1 = Lx1

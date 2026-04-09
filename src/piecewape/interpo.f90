@@ -134,7 +134,7 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
     endif
 
     if (xmaxOvery >= 0) then
-      nyAddPos = floor(max (xmaxOvery - y1(ny1) + Ys, 0.)/dy1)
+      nyAddPos = floor(max (xmaxOvery - y1(ny1) + Ys, 0.)/dy1) 
       nyAddNeg =  floor(max(xminOvery - Ys, 0.)/dy1)
     else
       nyAddNeg =  floor(max(xmaxOvery - Ys, 0.)/dy1)
@@ -708,7 +708,6 @@ subroutine interpolate_2D(uKnot,tx,ty, x2, y2, uval)
 end subroutine interpolate_2D
 
 
-
 subroutine create_1D_interpoland(h1, x1, hKnot,tx)
     use bspline_sub_module
     implicit none
@@ -761,7 +760,7 @@ subroutine interpolate_1D(hKnot,tx, x2, hval)
 
     !         Declaration of locale variabales used for the interpolation
     !-------------------------------------------------------------------------------
-    integer,parameter                                   :: kx    = 3     !! order in x
+    integer,parameter                                   :: kx=3     !! order in x
     real,dimension(3*4)                                 :: w1
     integer                                             :: inbvx, idx, iflag
 
@@ -780,7 +779,7 @@ subroutine interpolate_1D(hKnot,tx, x2, hval)
     do ii = 1,nx2
         call db1val(x2(ii),idx,tx,nx1,kx,hKnot,hval(ii),iflag,inbvx,w1)
     enddo 
-  end subroutine interpolate_1D
+end subroutine interpolate_1D
 
 
 end module interpo

@@ -458,16 +458,14 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,pml,flow2D,mesh,
     enddo
     sol%deltaL_rec = 20*log10(max(sol%deltaL_rec, 10e-10))
 
-
-
     CALL CPU_TIME(finish)
     Ttotal = finish-start0
-     print *,'done.'
-     print *, 'x loop time : ', Ttotal, 's'
-     print *,'Quantity : ', Tquantity/Ttotal*100, '%'
-     print *,'CL : ', Tcl/Ttotal*100,'%'
-      print *,'Solve : ', Tsolve/Ttotal *100, '%'
-      print *,'Interpo :', Twrite/Ttotal*100, '%'
+    print *,'done.'
+    print *, 'x loop time : ', Ttotal, 's'
+    print *,'Quantity : ', Tquantity/Ttotal*100, '%'
+    print *,'CL : ', Tcl/Ttotal*100,'%'
+    print *,'Solve : ', Tsolve/Ttotal *100, '%'
+    print *,'Interpo :', Twrite/Ttotal*100, '%'
 
     deallocate(pml%sigma_a)
     deallocate(pml%sigmap_a)

@@ -8,7 +8,6 @@ module fast_interp_1D
         module procedure interp_core_real_nonuniform
         ! module procedure interp_core_complex_nonuniform
     end interface
-
 contains
 
     ! --- Version for REAL (Double Precision) ---
@@ -66,7 +65,6 @@ contains
             end do
             ix = low
             fx = (x(i) - x1(ix)) / (x1(ix+1) - x1(ix))
-
             res(i) = (1.0 - fx) * values(ix) + fx  * values(ix+1)   
         end do
     end subroutine 

@@ -115,11 +115,11 @@ contains
         logical :: found_bracket
 
 
-        h0 = interpolate_1D(hknot, htx, 0.0)
+        h0 = interpolate(hknot, htx, 0.0)
         x0 = 0.0
         z_target = z0 + h0 
         
-        x_min = x(1)
+        x_min = x(1) - 90
         x_max = x(n)
 
         steps = 500  ! Number of intervals for the global scan
@@ -131,11 +131,11 @@ contains
         do ii = 0, steps - 1
             x_left = x_min + ii * x_step
             x_right = x_left + x_step
-            slope = (interpolate_1D(hknot, htx, x_left+WINDOW) - interpolate_1D(hknot, htx,x_left))/WINDOW
-            g_left = (z_target - interpolate_1D(hknot, htx,x_left)) * slope - x_left
+            slope = (interpolate(hknot, htx, x_left+WINDOW) - interpolate(hknot, htx,x_left))/WINDOW
+            g_left = (z_target - interpolate(hknot, htx,x_left)) * slope - x_left
             
-            slope = (interpolate_1D(hknot, htx,x_right+WINDOW) - interpolate_1D(hknot, htx, x_right))/WINDOW
-            g_right = (z_target - interpolate_1D(hknot, htx,x_right)) * slope - x_right
+            slope = (interpolate(hknot, htx,x_right+WINDOW) - interpolate(hknot, htx, x_right))/WINDOW
+            g_right = (z_target - interpolate(hknot, htx,x_right)) * slope - x_right
 
             if (g_left * g_right <= 0.0) then
                 found_bracket = .true.
