@@ -1,7 +1,10 @@
 **/__pycache__/
 *.DS_STORE
 
+simu/**
+data/**
 venv/
+.env
 *.h5
 
 

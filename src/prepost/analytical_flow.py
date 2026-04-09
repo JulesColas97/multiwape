@@ -2,7 +2,53 @@ import numpy as np
 import matplotlib.pyplot as plt 
 from scipy.fft import fft, fftfreq, ifft, fft2, ifft2
 
-def calculate_delta_s_fft_2D(x, y, z, h, uref=15, zref=90, alpha=0.2, wind_dir_deg=90):
+# MOST 
+#------------------------------------------------------------------------------
+def psi_m(z, L):
+    """Stability correction for momentum (Psi_m)."""
+    zeta =z / L
+    if 500 > L > 0:  # Stable
+        return -5 * zeta
+    elif -500< L < 0:      # Unstable
+        x = (1 - 16 * zeta)**0.25
+        return 2 * np.log((1 + x) / 2) + np.log((1 + x**2) / 2) - 2 * np.arctan(x) + np.pi / 2
+    else: # neutral 
+        return 0
+
+def psi_h(z, L):
+    """Stability correction for heat (Psi_h)."""
+    zeta = z / L
+    if 500 > L > 0:  # Stable
+        return -5 * zeta
+    elif -500< L < 0:      # Unstable
+        x = (1 - 16 * zeta)**0.25
+        return 2 * np.log((1 + x**2) / 2)
+    else: # neutral 
+        return 0 
+
+def calculate_most_profiles(z_array, u_star, z0=0.01, L=1000, theta_star=0.0, theta_ref=293):
+    kappa = 0.41
+    if L is not None:
+        psi_m_z = psi_m(z_array, L)
+        psi_h_z = psi_h(z_array, L)
+    else :
+        psi_m_z = 0
+        psi_h_z = 0
+
+    u = (u_star / kappa) * (np.log((z_array+z0) / z0)- psi_m_z)
+    theta = theta_ref + (theta_star / kappa) * (np.log((z_array+z0) / z0) - psi_h_z)
+    return u, theta
+
+
+# power profile 
+#------------------------------------------------------------------------------
+def calculate_power_profile(z_array, u_ref, zref, alpha):
+    return u_ref * (z_array/z_ref)**alpha
+
+
+
+# calculate acceleration from topography
+def calculate_delta_s_fft_2D(x, y, z, h, uref=15, zref=90, alpha=0.2, u_star=None, L=None, z0=0.01, wind_dir_deg=90):
     """
     Computes 3D fractional speed-up Delta S using the spectral BZ/JH method.
     
@@ -19,7 +65,10 @@ def calculate_delta_s_fft_2D(x, y, z, h, uref=15, zref=90, alpha=0.2, wind_dir_d
     dy = y[1] - y[0]
     
     # compute base profile 
-    U0 = uref * (Z / zref)**alpha
+    if u_star is None:
+        U0 = calculate_power_profile(Z, uref, zref, alpha)
+    else:
+        U0,theta = calculate_most_profiles(Z, u_star, z0, L)
 
     # compute fft of terrain elevation
     pad_x, pad_y = nx // 2, ny // 2

@@ -44,7 +44,7 @@ def get_altitudes(points, chunk_size=5000):
         print(f"Erreur : {e}")
         return []
 
-def read_topography(lat_center, lon_center, R, N, normalized=False, set_0_to_corner=False):
+def read_topography(lon_center, lat_center, R, N, normalized=False, set_0_to_corner=False, set_0_to_center=True):
 
     lat_step = 1 / 111111
     lon_step = 1 / (111111 * np.cos(np.radians(lat_center)))
@@ -72,7 +72,7 @@ def read_topography(lat_center, lon_center, R, N, normalized=False, set_0_to_cor
     if set_0_to_corner:
         x -= np.min(x)
         y -= np.min(y)
-    else: 
+    elif set_0_to_center: 
         x -= 0.5* (np.max(x) + np.min(x))
         y -= 0.5* (np.max(y) + np.min(y))
 
