@@ -10,7 +10,7 @@ contains
         use interpo
         use fast_interp
         use initialize_flow
-        use interp_2D_spline
+        ! use interp_2D_spline
         use read_write
         use hdf5
         use splines
