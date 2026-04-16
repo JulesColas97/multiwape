@@ -124,7 +124,7 @@ contains
 
         steps = 500  ! Number of intervals for the global scan
         x_step = (x_max - x_min) / real(steps)
-        found_bracket = .false.
+        found = .false.
 
         
         ! 1. Global Scan: Look for a sign change in g_func
@@ -138,7 +138,7 @@ contains
             g_right = (z_target - interpolate(hknot, htx,x_right)) * slope - x_right
 
             if (g_left * g_right <= 0.0) then
-                found_bracket = .true.
+                found = .true.
                 exit ! Found the segment containing the root
             end if
         end do
