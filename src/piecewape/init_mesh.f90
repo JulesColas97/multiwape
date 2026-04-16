@@ -257,8 +257,8 @@ contains
             call find_first_xc(mesh%x_coarse, mesh%hKnot, mesh%htx, mesh%nx_coarse, simu%source_height, xc0, flag)
 
             if (.not. flag) then 
-                print*, "did not find first position for multi domain"
-                stop 
+                print*, "did not find first position for multi domain, set to 0.0"
+                xc0 = 0.0
             endif 
             print*, "first position at ", xc0
 
