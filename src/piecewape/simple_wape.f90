@@ -218,11 +218,11 @@ subroutine propa_1angle_1freq_1domain(phi0, phi, p_over_p0, f, k0, beta, c0,  &
         
         CALL CPU_TIME(finish_interp)
 
-        t_interp = t_interp + finish_interp- start_interp
-        t_dl = t_dl + finish_dl - start_dl
-        t_interps = t_interps + finish_interps- start_interps
-        t_interpr = t_interpr + finish_interpr- start_interpr
-        t_interpp = t_interpp + finish_interpp- start_interpp
+        ! t_interp = t_interp + finish_interp - start_interp
+        ! t_dl = t_dl + finish_dl - start_dl
+        ! t_interps = t_interps + finish_interps- start_interps
+        ! t_interpr = t_interpr + finish_interpr- start_interpr
+        ! t_interpp = t_interpp + finish_interpp- start_interpp
     enddo
     CALL CPU_TIME(finish)
     ! print*,'done.'
