@@ -18,7 +18,7 @@ HEADERS = {
 stations = []
 depts = ["01", "04", "05", "06", "26", "38", "73", "74"]
 for dept_code in depts:
-    url = f"{BASE_URL}/liste-stations/horaire"
+    url = f"{BASE_URL}/liste-stations/quotidienne"
     params = {"id-departement": dept_code, 
               "parametre": "vent"}
     
@@ -27,7 +27,7 @@ for dept_code in depts:
     stations += response.json()
 
 # save stations information in csv file
-fname = "meteo_stations_vent.csv"
+fname = "meteo_stations_daily.csv"
 keys = stations[0].keys()
 with open(fname, 'w', newline='', encoding='utf-8') as output_file:
     dict_writer = csv.DictWriter(output_file, fieldnames=keys)

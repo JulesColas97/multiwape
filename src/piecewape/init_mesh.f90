@@ -553,7 +553,7 @@ contains
         if (output%side) then
             allocate(sol%deltaL_side_intermediate(mesh%nx,mesh%nz_coarse))
             allocate(sol%deltaL_side(mesh%nx_coarse,mesh%nz_coarse))
-            sol%deltaL_side = 0
+            sol%deltaL_side = 2000000
             sol%deltaL_side_intermediate = 0
             ! sol%deltaL_int = 0
         endif

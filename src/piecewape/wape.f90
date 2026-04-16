@@ -80,7 +80,7 @@ contains
         allocate(phi0_temp(mesh%nzmax))
         allocate(x0(mesh%nzmax))
         allocate(z0(mesh%nzmax))
-        sol%deltaL_side = 20000
+        ! sol%deltaL_side = 20000
 
         print*, 'start vector PE propagation...'
         CALL CPU_TIME(start)

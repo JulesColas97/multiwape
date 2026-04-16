@@ -41,19 +41,23 @@ for name, (x,y) in points.items():
         y = np.array(f.get("y"))
         h = np.array(f.get("h"))
 
+    # x -= 0.5* (np.max(x) + np.min(x))
+    # y -= 0.5* (np.max(y) + np.min(y))
+
+    # with h5py.File(f"./flaine_{name}.h5",'w') as f:
+    #     f.create_dataset("h", data=h)
+    #     f.create_dataset("x", data=x)
+    #     f.create_dataset("y", data=y)
     plt.subplot(141+ii)
     contour = np.arange(0, 2000, 50)
     plt.pcolormesh(x, y, h.T, cmap="gist_earth")
     plt.colorbar()
+    # plt.colorbar()
     plt.contour(x, y, h.T, levels=contour,colors='k',linewidths=0.5 ) 
+    # plt.xlabel('longitude (m)')
+    # plt.ylabel('latitude (m)')
     plt.gca().set_aspect('equal', adjustable='box')
     ii+=1
 
 plt.tight_layout()
-
-
-
-
-
-
 plt.show()
