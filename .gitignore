@@ -11,6 +11,7 @@ venv/
 *.mod
 *.o
 
+*2D_WAPE
 # Distribution / packaging
 .Python
 build/
