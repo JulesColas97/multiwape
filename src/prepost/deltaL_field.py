@@ -118,7 +118,9 @@ class DeltaLField:
 
     def initialize_from_input_nml(self, nml_path):
         inputs = read_wape_inputs(nml_path) 
-        self.case_name = inputs.case_name
+
+        self.dirname, _ = os.path.split(nml_path)
+        self.case_name = inputs.case_name.strip('"')
         # define polar geometry to concatenate all wape simu
         
         # define max length for polar concatenation of Delta L
@@ -165,6 +167,26 @@ class DeltaLField:
         with open(fname, "r") as file:
             config = yaml.safe_load(file)
         self.config = structure(config, Config)
+
+    
+    def verify_simulation_files(self):
+        """Checks for the existence of {id}_{angle}.h5 for every expected angle."""
+        print(f"--- Verifying {self.case_name} stations with {len(self.mesh.tau_array)} angles each ---")
+    
+        missing_angles = []
+        
+        for tau in self.mesh.tau_array:
+            if not os.path.exists(self.fname(tau)):
+                missing_angles.append(tau)
+        
+    
+        # Final Report
+        if not missing_angles:
+            print("✅ All .h5 files are present.")
+            return True
+        else:
+            print(f"❌ missing {len(missing_angles)} files.")
+            return False
 
     @property
     def xS(self):
@@ -249,7 +271,9 @@ class DeltaLField:
         if os.path.isfile(candidate_path):
             return candidate_path
         
-        raise ValueError(f"No path found for delta L fields: '{candidate_path}'")
+        # raise Warning(f"No path found for delta L fields: '{candidate_path}'")
+        logging.warning(f"No path found for delta L fields: '{candidate_path}'")
+        return candidate_path
 
 
 

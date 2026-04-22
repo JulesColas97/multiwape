@@ -20,7 +20,8 @@ aru_2022 = pd.read_csv("./rec_2021.csv")
 data_2022 = pd.read_csv("./data_2022.csv")
 # plt.plot(meteo_station["lon"], meteo_station["lat"], "bv", markersize=4)
 print(data_2022["massif"].drop_duplicates())
-data_filter = data_2022[data_2022["massif"]=="ECR"]
+data_filter = data_2022[data_2022["massif"]=="VAN"]
+# data_filter = data_2022
 
 # plt.scatter(data_2022["lon"], data_2022["lat"], c=data_2022["vocalization"], cmap="inferno")
 plt.scatter(data_filter["lon"], data_filter["lat"], c=data_filter["vocalization"], cmap="inferno")

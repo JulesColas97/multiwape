@@ -107,14 +107,15 @@ if __name__ == "__main__":
     # read ARU position 
     aru = pd.read_csv("./rec_2022.csv")
 
-    rec = aru.iloc[5]
+    rec = aru[aru["id"]=="SMA04830"]
+
 
     station_ids = get_closest_station(rec["lat"], rec["lon"])
     print(rec)
     print("--------------------")
     print(station_ids)
-    START = "2015-01-01"
-    END = "2016-01-01"
+    START = "2023-01-01"
+    END = "2024-01-01"
     data_all = []
     for id in station_ids:
         data = fetch_climatology_data(station_id=id, start_date=START, end_date=END)
