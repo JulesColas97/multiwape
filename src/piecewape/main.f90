@@ -47,7 +47,7 @@ endif
 
 ! if continuation start loop on the first not computed angle
 !TODO
-if (simu%continutation .eqv. .true.) then 
+if (simu%continuation .eqv. .true.) then 
     first_angle_index = check_files_exist(simu%case_name, simu%tau)
     if (first_angle_index == 0) then 
         print*, "All angles where already computed"
