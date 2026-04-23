@@ -364,7 +364,7 @@ function check_files_exist(case,angles) result(first_angle_index)
     ! Inputs: a list of integer angles
     character(len=32)   :: case
     real, intent(in) :: angles(:)
-    integer             :: first_angle
+    integer             :: first_angle_index
 
     
     character(len=32)   :: filename
