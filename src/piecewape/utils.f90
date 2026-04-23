@@ -359,12 +359,11 @@ subroutine init_file(case_name,theta, heights)
     call h5close_f(error)
 end subroutine init_file
 
-function check_files_exist(case,angles) result(all_present, first_angle_index)
+function check_files_exist(case,angles) result(first_angle_index)
     implicit none
     ! Inputs: a list of integer angles
     character(len=32)   :: case
     real, intent(in) :: angles(:)
-    logical             :: all_present
     integer             :: first_angle
 
     
@@ -373,7 +372,7 @@ function check_files_exist(case,angles) result(all_present, first_angle_index)
     logical             :: file_exists
     integer             :: i
 
-    all_present = .TRUE.
+    first_angle_index = 0
 
     do i = 1, size(angles)
         ! Format the angle into a 4-character string with leading zeros
@@ -388,7 +387,6 @@ function check_files_exist(case,angles) result(all_present, first_angle_index)
         
         if (.not. file_exists) then
             print *, "Error: File not found: ", trim(filename)
-            all_present = .FALSE.
             first_angle_index = i
             return ! Exit the function immediately on the first failure
         end if
