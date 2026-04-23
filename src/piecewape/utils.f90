@@ -12,6 +12,7 @@ public :: write_3Darray
 public :: write_1integer
 public :: write_1real
 public :: init_file
+public :: check_files_exist
 public :: linspace
 public :: stop_error
 public :: float_to_str
@@ -358,7 +359,42 @@ subroutine init_file(case_name,theta, heights)
     call h5close_f(error)
 end subroutine init_file
 
+function check_files_exist(case,angles) result(all_present, first_angle_index)
+    implicit none
+    ! Inputs: a list of integer angles
+    character(len=32)   :: case
+    real, intent(in) :: angles(:)
+    logical             :: all_present
+    integer             :: first_angle
 
+    
+    character(len=32)   :: filename
+    character(len=4)    :: angle_str
+    logical             :: file_exists
+    integer             :: i
+
+    all_present = .TRUE.
+
+    do i = 1, size(angles)
+        ! Format the angle into a 4-character string with leading zeros
+        ! e.g., 45 becomes "0045"
+        write(angle_str, '(I4.4)') int(angles(i))
+        
+        ! Construct the filename: "c0_0045.h5"
+        filename = trim(case) // "_" // angle_str // ".h5"
+        
+        ! Check if the file exists on the disk
+        inquire(file=trim(filename), exist=file_exists)
+        
+        if (.not. file_exists) then
+            print *, "Error: File not found: ", trim(filename)
+            all_present = .FALSE.
+            first_angle_index = i
+            return ! Exit the function immediately on the first failure
+        end if
+    end do
+
+end function check_files_exist
 
 
 !! @brief Calculate the height of the ground with a analytical profile

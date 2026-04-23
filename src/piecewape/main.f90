@@ -26,6 +26,8 @@ type(terrain_elevation)                         :: terrain2D
 
 real, allocatable,dimension(:)                  :: frequencies
 real, allocatable,dimension(:)                  :: angles
+logical :: all_present
+integer :: first_angle_index
 integer                                         :: ii,kk,jj
 
 ! read parameters from input config file
@@ -45,10 +47,21 @@ endif
 
 ! if continuation start loop on the first not computed angle
 !TODO
+if (simu%continutation .eqv. .true.) then 
+    all_present, first_angle_index = check_files_exist(simu%case, simu%tau)
+    if (all_present .eqv. .true.) then 
+        print*, "All angles where already computed"
+        stop
+    else if (first_angle_index>1) then 
+        first_angle_index = first_angle_index - 1
+    endif
+else  
+    first_angle_index = 1
+endif
 
 ! start loop on angles
 !##########################################################################
-do kk = 1,size(simu%tau)
+do kk = first_angle_index,size(simu%tau)
     print*, '==================='
     print*, 'init propa angle : ', simu%tau(kk)
     ! init domain and coarse mesh for recording
@@ -56,9 +69,9 @@ do kk = 1,size(simu%tau)
     call init_coarse_mesh(simu%tau(kk), simu, terrain2D, pml, output, var0%c)
 
     ! initiliaze output file
-    if (simu%continuation .eqv. .false.) then
-        call init_file(simu%case_name,simu%tau(kk),  output%heights)
-    endif 
+    ! if (simu%continuation .eqv. .false.) then
+    call init_file(simu%case_name,simu%tau(kk),  output%heights)
+    ! endif 
 
     ! call init_file(case_name,simu%tau(kk), output%heights)
     ! write mesh in h5 file
