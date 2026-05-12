@@ -131,7 +131,7 @@ subroutine propa_1angle_1freq_1domain(phi0, phi, p_over_p0, f, k0, beta, c0,  &
     phi(1,:) = phi0
     ! phi_p1 = phi(1,:)
     p_over_p0(1,:) = max(abs(sqrt(x_grid(1,:)**2+(z_grid(1,:)-Zs)**2)*phi(1,:) &
-                    /sqrt(x_grid(1,:))*exp(eye*k0*x_grid(1,:))), 1e-10)
+                    /sqrt(max(x_grid(1,:),1e-12))*exp(eye*k0*x_grid(1,:))), 1e-10)
 
     ! x advancement
     !---------------------------------------------------------------------------

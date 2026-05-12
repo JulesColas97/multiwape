@@ -122,7 +122,7 @@ contains
         x_min = x(1) - 90
         x_max = x(n)
 
-        steps = 500  ! Number of intervals for the global scan
+        steps = 1000  ! Number of intervals for the global scan
         x_step = (x_max - x_min) / real(steps)
         found = .false.
 

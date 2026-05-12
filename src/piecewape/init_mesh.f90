@@ -74,7 +74,8 @@ contains
         mesh%Lx_coarse = mesh%Lx+2*simu%domain_step
         mesh%nx_coarse = floor(mesh%Lx_coarse/output%dout)
         mesh%dx_coarse = output%dout
-        
+
+        if (allocated(mesh%x_coarse)) deallocate(mesh%x_coarse) 
         allocate(mesh%x_coarse(mesh%nx_coarse))
         do ii = 1, mesh%nx_coarse
         mesh%x_coarse(ii) = output%dout*(ii -1)
@@ -92,6 +93,7 @@ contains
                 x_temp(ii) =  output%dout * (ii-1) - 50.0
             enddo 
             
+            if (allocated(mesh%h_coarse)) deallocate(mesh%h_coarse) 
             call interpolate_from_2D_to_1D(terrain2D%h, terrain2D%x, terrain2D%y,  &
                 mesh%h_coarse, terrain2D%Xs, terrain2D%Ys, & 
                 x_temp, tau_rad)
@@ -107,9 +109,11 @@ contains
             
 
         else if (terrain2D%gaussian_hill .eqv. .true.) then 
+            if (allocated(mesh%h_coarse)) deallocate(mesh%h_coarse) 
             allocate(mesh%h_coarse(mesh%nx_coarse))
             mesh%h_coarse = prof_h(mesh%x_coarse, terrain2D%hh, terrain2d%hl, tau_rad, terrain2D%hpos)
         else
+            if (allocated(mesh%h_coarse)) deallocate(mesh%h_coarse) 
             allocate(mesh%h_coarse(mesh%nx_coarse))
             mesh%h_coarse = 0.0
         endif 
@@ -129,6 +133,7 @@ contains
         mesh%Lz_coarse = z_max - z_min  + simu%domain_step
         
         mesh%nz_coarse =  floor(mesh%Lz_coarse/output%dout) + 2
+        if (allocated(mesh%z_coarse)) deallocate(mesh%z_coarse) 
         allocate(mesh%z_coarse(mesh%nz_coarse))
         do ii = 1, mesh%nz_coarse
             mesh%z_coarse(ii) = output%dout*(ii-1) + z_min
