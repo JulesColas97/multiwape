@@ -162,6 +162,8 @@ contains
             phi0_temp = ieee_value(0.0, ieee_quiet_nan)
             ! convert absolute coordinate of domain ii 
             ! to local coordinate of domain ii-1 to perform interpolation 
+            x0 = 0.0
+            z0 = 0.0
             do kk=1,mesh%nzc(ii)
                 x0(kk) = (x_grid(1,kk,ii)-xc)*cos(ac) + (z_grid(1,kk,ii)-zc)*sin(ac)
                 z0(kk) = -(x_grid(1,kk,ii)-xc)*sin(ac) + (z_grid(1,kk,ii)-zc)*cos(ac)
@@ -174,7 +176,7 @@ contains
             call bilinear_interp(sol%phi, &
                 0.0, 0.0, mesh%dx, mesh%dz, x0, z0, phi0_temp)
 
-            do kk=1,mesh%nzmax
+            do kk=1,mesh%nzc(ii)
             if (.not. ieee_is_nan(real(phi0_temp(kk)))) then
                 phi0(kk,ii) =  phi0_temp(kk)  * exp(eye * freq%k0 * x0(kk))
                 ! phi0(kk,ii) =  phi0_temp(kk) ! * exp(- eye * freq%k0 * x0(1))
@@ -224,10 +226,18 @@ contains
         ! deallocate(sol%p_over_p0)
         CALL CPU_TIME(finish)
         print*,'done.'
+        if ((finish - start) > 0.0) then 
         print*, 'x loop time : ', finish-start, 's'
         print*, 'init flow: ', t_flow/(finish-start)*100, '%'
         print*, 'solve : ', t_solve/(finish-start)*100, '%'
         print*, 'fill starter : ', t_starter/(finish-start)*100, '%'
         print*, 'interpolation side : ', t_interp/(finish-start)*100, '%'
+        else
+            print*, 'init flow: N/A (total time too small to measure)'
+            print*, 'solve : N/A'
+            print*, 'fill starter : N/A'
+            print*, 'interpolation side : N/A'
+        endif 
+
     end subroutine propa_1angle_1freq
 end module wape
