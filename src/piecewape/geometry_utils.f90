@@ -98,7 +98,6 @@ contains
                 possible = .false.
             end if 
         end if
-    
     end subroutine
 
     subroutine find_first_xc(x, hknot, htx, n, z0, x0, found)
@@ -139,10 +138,10 @@ contains
 
             if (g_left * g_right <= 0.0) then
                 found = .true.
+                x0 = x_left
                 exit ! Found the segment containing the root
             end if
         end do
-        x0 = x_left
 
 
 
