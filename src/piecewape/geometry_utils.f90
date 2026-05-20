@@ -116,8 +116,8 @@ contains
         WINDOW = 5
         steps = 1000
 
-        h0 = interpolate(hknot, htx, 0.0)
         x0 = 0.0
+        h0 = interpolate(hknot, htx, x0)
         z_target = z0 + h0 
         
         x_min = max(x(1) - 40.0, -50.0)
@@ -126,9 +126,7 @@ contains
         steps = 1000  ! Number of intervals for the global scan
         x_step = (x_max - x_min) / real(steps)
         found = .false.
-        !print*, "find firs x0"
-       ! print*, x_min, x_max, h0
-        
+
         ! 1. Global Scan: Look for a sign change in g_func
         do ii = 0, steps - 1
             x_left = x_min + ii * x_step
