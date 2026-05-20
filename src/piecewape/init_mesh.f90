@@ -44,7 +44,7 @@ contains
         real, allocatable, dimension(:) ::  x_temp
 
         ! conversion in rad
-        tau_rad = tau*pi/180
+        tau_rad = tau*pi/180.0
         if (tau_rad >= pi) then 
             tau_rad = tau_rad - 2*pi
         end if 
@@ -88,19 +88,22 @@ contains
             print*, "Interpolate terrain elevation from file"
             ! Create a 2D interpolate (must be larger that x_coarse to be able to find the first 
             ! receiver position
+            if (allocated(x_temp)) deallocate(x_temp)
+            if (allocated(mesh%h_coarse)) deallocate(mesh%h_coarse) 
             allocate(x_temp(floor((mesh%Lx_coarse + 100)/output%dout)))
             do ii=1, floor((mesh%Lx_coarse + 100.0)/output%dout)
                 x_temp(ii) =  output%dout * (ii-1) - 50.0
             enddo 
-            
-            if (allocated(mesh%h_coarse)) deallocate(mesh%h_coarse) 
             call interpolate_from_2D_to_1D(terrain2D%h, terrain2D%x, terrain2D%y,  &
                 mesh%h_coarse, terrain2D%Xs, terrain2D%Ys, & 
                 x_temp, tau_rad)
+
+            if (allocated(mesh%hKnot)) deallocate(mesh%hKnot) 
+            if (allocated(mesh%htx)) deallocate(mesh%htx) 
             call create_1D_interpoland(mesh%h_coarse, x_temp, mesh%hKnot, mesh%htx)
             deallocate(x_temp)
             deallocate(mesh%h_coarse)
-
+            !print*, mesh%x_coarse
             ! interpolate h on coarse mesh 
             allocate(mesh%h_coarse(mesh%nx_coarse))
             call interpolate_from_2D_to_1D(terrain2D%h, terrain2D%x, terrain2D%y,  &
@@ -259,8 +262,15 @@ contains
 
             mesh%source_height = simu%source_height
             mesh%source_height_abs = mesh%source_height + interpolate(mesh%hknot, mesh%htx, 0.0)
-            call find_first_xc(mesh%x_coarse, mesh%hKnot, mesh%htx, mesh%nx_coarse, simu%source_height, xc0, flag)
+            ! print*, "------"
+            ! print*, mesh%hKnot
 
+            ! print*, "---------"
+            ! print*, mesh%htx
+            ! print*, shape(mesh%hKnot)
+            ! print*, shape(mesh%htx)
+            call find_first_xc(mesh%x_coarse, mesh%hKnot, mesh%htx, mesh%nx_coarse, simu%source_height, xc0, flag)
+            ! flag = .false.
             if (.not. flag) then 
                 print*, "did not find first position for multi domain, set to 0.0"
                 xc0 = 0.0
@@ -328,7 +338,9 @@ contains
             mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 3
             mesh%nzc(ii) = floor(mesh%Lzc(ii)/mesh%dz) + 1
             enddo 
-
+            
+            ! print*, mesh%nzc
+            ! print*, '---------'
             ii = mesh%ndomain     
             mesh%Lzc(ii) = mesh%Lzc(ii-1)/cos(mesh%ac(ii-1) - mesh%ac(ii))
             mesh%Lxc(ii) = mesh%Lxc(ii)

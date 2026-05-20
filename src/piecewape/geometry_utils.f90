@@ -109,22 +109,25 @@ contains
         logical, intent(out) :: found
 
         real :: h0, z_target , x_step, x_max, x_min, x_left, x_right
-        real :: slope, g_left, g_right, WINDOW=5
-        integer :: steps=1000, ii
+        real :: slope, g_left, g_right, WINDOW
+        integer :: steps, ii
         logical :: found_bracket
 
+        WINDOW = 5
+        steps = 1000
 
         h0 = interpolate(hknot, htx, 0.0)
         x0 = 0.0
         z_target = z0 + h0 
         
-        x_min = x(1) - 90
+        x_min = max(x(1) - 40.0, -50.0)
         x_max = x(n)
 
         steps = 1000  ! Number of intervals for the global scan
         x_step = (x_max - x_min) / real(steps)
         found = .false.
-
+        !print*, "find firs x0"
+       ! print*, x_min, x_max, h0
         
         ! 1. Global Scan: Look for a sign change in g_func
         do ii = 0, steps - 1

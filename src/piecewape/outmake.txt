@@ -1,0 +1,11 @@
+#Compilation des modules, l'ordre est important
+gfortran -c -O3 -fdefault-real-8  './'/types.f90
+gfortran -c -O3 -fdefault-real-8  './'/bspline_kinds_module.f90
+gfortran -c -O3 -fdefault-real-8  './'/bspline_sub_module.f90
+gfortran -c -O3 -fdefault-real-8  './'/interpo.f90
+gfortran -c -O3 -fdefault-real-8  './'/2D_interpolation.f90
+gfortran -c -O3 -fdefault-real-8  './'/2D_spline_interpolation.f90
+gfortran -c -O3 -fdefault-real-8  './'/1D_interpolation.f90
+gfortran -c -O3 -fdefault-real-8  './'/real_interpoland.f90
+gfortran -c -O3 -fdefault-real-8  -I/usr/lib64/gfortran/modules './'/lapack.f90
+gfortran -c -O3 -fdefault-real-8  -I/usr/lib64/gfortran/modules './'/utils.f90

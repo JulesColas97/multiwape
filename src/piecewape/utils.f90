@@ -93,7 +93,7 @@ subroutine res_trid_2(phi,u, a,b,c,dms)
 
     complex, intent(out)                         :: a(:)
     complex, intent(out)                         :: b(:)
-    complex, intent(out)                         :: c(:)
+    complex, intent(inout)                         :: c(:)
     complex, intent(out)                         :: u(:)
 
     complex, intent(out)                           :: phi(:)

@@ -4,8 +4,8 @@
 
 # default compilation with gfortran 
 # to compile with ifort run make intel
-FC = gfortran
-# IFC = ifort
+# FC = gfortran
+FC = ifort
 
 # on MAC 
 # INC = /usr/local/include/
@@ -17,11 +17,11 @@ LIB = usr/lib/x86_64-linux-gnu/hdf5/serial
 
 # to compile on Orion uncomment these lines:
 # IFC = ifx
-# INC = ${EBROOTHDF5}/include
-# LIB = ${EBROOTHDF5}/lib
+INC = ${EBROOTHDF5}/include
+LIB = ${EBROOTHDF5}/lib
 
 
-SHELL = /bin/bash
+# SHELL = /bin/bash
 chemin_modules = './'
 
 # HDF5 = /softs/eb/common/software/HDF5/1.8.20-intel-2018a/
@@ -53,10 +53,23 @@ chemin_modules = './'
 #FCFLAGS += -Wreal-q-constant
 #FCFLAGS += std=f2003
 #FCFLAGS += -fimplicit-none
-FCFLAGS += -fcheck=all -fbacktrace
-FCFLAGS += -O3 -fdefault-real-8 #-finit-real=nan
 
-IFCFLAGS += -traceback -g -r8 -O3 -ipo  -fpe0  -mcmodel=medium -shared-intel
+# Gfort Compiler Flage s
+#FCFLAGS += -fcheck=all -fbacktrace
+# FCFLAGS += -O3 -fdefault-real-8 #-finit-real=nan
+
+
+# intel compiler Flags
+# FCFLAGS += -traceback -g -r8 -O3  -mcmodel=medium -shared-intel
+# FCFLAGS += -fpe0 -traceback -g -r8
+FCFLAGS += -traceback -g -r8 -O3 
+# FCFLAGS += -O3
+FCFLAGS +=  -ipo
+#
+#
+# Debug flag 
+#FCFLAGS = -O0 -g -check all -fpe0 -init=snan,arrays -fp-model strict
+#FCFLAGS += -check uninit
 
 EXE = 2D_WAPE
 SRC = main.f90
@@ -116,4 +129,4 @@ clean :
 
 	rm *.o
 	rm *.mod
-	rm PE_2D_WAPE
+	rm 2D_WAPE

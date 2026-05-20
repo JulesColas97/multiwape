@@ -338,7 +338,8 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,pml,flow2D,mesh,
 
       !<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<<
         ! Compute delta L
-        sol%p_over_p0(:,1) =abs(sqrt(mesh%x(kk)**2+(z_b-abs_source_height)**2)*phi_b(:)/sqrt(mesh%x(kk))*exp(eye*freq%k0*mesh%x(kk)))
+        sol%p_over_p0(:,1) =abs(sqrt(mesh%x(kk)**2+(z_b-abs_source_height)**2)*phi_b(:) &
+            & /sqrt(mesh%x(kk))*exp(eye*freq%k0*mesh%x(kk)))
         zb_coarse = (mesh%z_coarse*(mesh%Lz_coarse-h_b)/mesh%Lz_coarse)+h_b
 
         ! print *, sol%p_over_p0(10)

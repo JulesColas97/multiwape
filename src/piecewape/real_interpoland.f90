@@ -30,10 +30,12 @@ subroutine create_1D_interpoland(val, x1, Knot,tx)
 
 
     ! local variables
-    integer                                                   :: kx = 3     !! order in x
-    integer                                                   :: iknot = 0
+    integer                                                   :: kx    !! order in x
+    integer                                                   :: iknot
     integer                                                   :: iflag, nx1
     integer                                                   :: inbvx, idx
+    kx = 3
+    iknot =0
 
     nx1 = size(x1)
 
@@ -65,11 +67,10 @@ subroutine create_2D_interpoland(u1, x1, y1, uKnot,tx,ty)
 
     !         Declaration of locale variabales used for the interpolation
     !-------------------------------------------------------------------------------
-    integer,parameter                       :: kx    = 3     !! order in x
-    integer,parameter                       :: ky    = 3     !! order in y
-    integer,parameter                       :: iknot = 0
+    integer,parameter                       :: kx=3 !! order in x
+    integer,parameter                       :: ky=3 !! order in y
+    integer,parameter                       :: iknot=0
     INTEGER                                 :: iflag
-
     ! initialisation
     !-------------------------------------------------------------------------------
     nx1 = size(x1)
@@ -105,7 +106,7 @@ function interpolate_1D_vector(Knot,tx, x2) result(val2)
 
     !         Declaration of locale variabales used for the interpolation
     !-------------------------------------------------------------------------------
-    integer,parameter                                   :: kx=3     !! order in x
+    integer,parameter                                   :: kx=3 !! order in x
     real,dimension(3*4)                                 :: w1
     integer                                             :: inbvx, idx, iflag
 
@@ -146,7 +147,7 @@ function interpolate_1D_value(Knot,tx, x2) result(val2)
 
     !         Declaration of locale variabales used for the interpolation
     !-------------------------------------------------------------------------------
-    integer,parameter                                   :: kx=3     !! order in x
+    integer,parameter                                   :: kx=3 !! order in x
     real,dimension(3*4)                                 :: w1
     integer                                             :: inbvx, idx, iflag
 
@@ -189,7 +190,7 @@ function interpolate_2D_vector2D(uKnot,tx,ty, x2, y2) result(uval)
     real,dimension(ky)                      :: w1
     real,dimension(3*max(kx,ky))            :: w0
     integer                                 :: inbvx,inbvy,inbvz,iloy, idx,idy,iflag
-
+    
     ! initialisation
     !-------------------------------------------------------------------------------
     nx1 = size(uKnot,1)
@@ -236,9 +237,9 @@ function interpolate_2D_vector1D(uKnot,tx,ty, x2, y2) result( uval)
 
     !         Declaration of locale variabales used for the interpolation
     !-------------------------------------------------------------------------------
-    integer,parameter                       :: kx    = 3     !! order in x
-    integer,parameter                       :: ky    = 3     !! order in y
-    integer,parameter                       :: iknot = 0
+    integer,parameter                       :: kx=3    !! order in x
+    integer,parameter                       :: ky=3    !! order in y
+    integer,parameter                       :: iknot=0
     real,dimension(ky)                      :: w1
     real,dimension(3*max(kx,ky))            :: w0
     integer                                 :: inbvx,inbvy,inbvz,iloy, idx,idy,iflag
@@ -285,9 +286,9 @@ function interpolate_2D_value(uKnot,tx,ty, x2, y2) result(uval)
 
     !         Declaration of locale variabales used for the interpolation
     !-------------------------------------------------------------------------------
-    integer,parameter                       :: kx    = 3     !! order in x
-    integer,parameter                       :: ky    = 3     !! order in y
-    integer,parameter                       :: iknot = 0
+    integer,parameter                       :: kx=3       !! order in x
+    integer,parameter                       :: ky=3     !! order in y
+    integer,parameter                       :: iknot=0
     real,dimension(ky)                      :: w1
     real,dimension(3*max(kx,ky))            :: w0
     integer                                 :: inbvx,inbvy,inbvz,iloy, idx,idy,iflag

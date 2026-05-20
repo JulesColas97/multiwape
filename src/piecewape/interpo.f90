@@ -84,11 +84,12 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
 
     real,dimension(ky)                                :: w1
     real,dimension(3*max(kx,ky))                      :: w2
-    integer                                           :: inbvx,inbvy,iloy, idx,idy
+    integer                                           :: iflag, inbvx,inbvy,iloy, idx,idy
 
-    integer,dimension(6)                              :: iflag
     real                                              :: pi = 3.141592653589793
 
+    real :: x_world_start, y_world_start, x_world_end, y_world_end
+    real :: min_x, max_x, min_y, max_y
 
 
     ! initialisation
@@ -113,33 +114,51 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
     !-------------------------------------------------------------------------------------------
     !       calculation of  nxi max if the 2D mesh is larger than the 3D grid in x direction
     !-------------------------------------------------------------------------------------------
-
     xmax = x2(nx2)
     xmin = x2(1)
 
-    ! projection of 2D plane dimension to the 3D axis
-    xmaxOverx = xmax*cos(tau)
-    xmaxOvery = xmax*sin(tau)
-    xminOverx = xmin*cos(tau + pi)
-    xminOvery = xmin*sin(tau + pi)
+    ! ! projection of 2D plane dimension to the 3D axis
+    ! xmaxOverx = xmax*cos(tau)
+    ! xmaxOvery = xmax*sin(tau)
+    ! xminOverx = xmin*cos(tau + pi)
+    ! xminOvery = xmin*sin(tau + pi)
 
-    ! different cases according to the size of the projection
-    ! add points  at the beginning or ath end of the array
-    if (xmaxOverx >= 0) then
-      nxAddPos = floor(max (xmaxOverx + Xs - x1(nx1) , 0.)/dx1)
-      nxAddNeg =  floor(max(xminOverx - Xs, 0.)/dx1)
-    else
-      nxAddNeg =  floor(max(xmaxOverx - Xs, 0.)/dx1)
-      nxAddPos = floor(max (xminOverx - x1(nx1) + Xs, 0.)/dx1)
-    endif
+    ! ! different cases according to the size of the projection
+    ! ! add points  at the beginning or ath end of the array
+    ! if (xmaxOverx >= 0) then
+    !   nxAddPos = floor(max (xmaxOverx + Xs - x1(nx1) , 0.)/dx1)
+    !   nxAddNeg =  floor(max(xminOverx - Xs, 0.)/dx1)
+    ! else
+    !   nxAddNeg =  floor(max(xmaxOverx - Xs, 0.)/dx1)
+    !   nxAddPos = floor(max (xminOverx - x1(nx1) + Xs, 0.)/dx1)
+    ! endif
 
-    if (xmaxOvery >= 0) then
-      nyAddPos = floor(max (xmaxOvery - y1(ny1) + Ys, 0.)/dy1) 
-      nyAddNeg =  floor(max(xminOvery - Ys, 0.)/dy1)
-    else
-      nyAddNeg =  floor(max(xmaxOvery - Ys, 0.)/dy1)
-      nyAddPos = floor(max (xminOvery - y1(ny1) + Ys, 0.)/dy1)
-    endif
+    ! if (xmaxOvery >= 0) then
+    !   nyAddPos = floor(max (xmaxOvery - y1(ny1) + Ys, 0.)/dy1) 
+    !   nyAddNeg =  floor(max(xminOvery - Ys, 0.)/dy1)
+    ! else
+    !   nyAddNeg =  floor(max(xmaxOvery - Ys, 0.)/dy1)
+    !   nyAddPos = floor(max (xminOvery - y1(ny1) + Ys, 0.)/dy1)
+    ! endif
+    ! nxAddNeg = 0
+    x_world_start = Xs + x2(1)   * cos(tau)
+    y_world_start = Ys + x2(1)   * sin(tau)
+    x_world_end   = Xs + x2(nx2) * cos(tau)
+    y_world_end   = Ys + x2(nx2) * sin(tau)
+    
+    ! 2. Find the extremes of the segment
+    min_x = min(x_world_start, x_world_end)
+    max_x = max(x_world_start, x_world_end)
+    min_y = min(y_world_start, y_world_end)
+    max_y = max(y_world_start, y_world_end)
+    
+    ! 3. Calculate required padding (in terms of index counts)
+    ! We use ceiling to ensure we encompass the whole range
+    nxAddNeg = ceiling(max(x1(1) - min_x, 0.0) / dx1)
+    nxAddPos = ceiling(max(max_x - x1(nx1), 0.0) / dx1)
+    nyAddNeg = ceiling(max(y1(1) - min_y, 0.0) / dy1)
+    nyAddPos = ceiling(max(max_y - y1(ny1), 0.0) / dy1)
+
     
     print*, 'added points', nxAddNeg, nxAddPos, nyAddNeg, nyAddPos
 
@@ -156,7 +175,7 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
 
     ! create the x,y,z vector
     do ii=1,nx1_new
-      x1_new(ii) = dx1 * (ii-1 - nxAddNeg) + x1(1)
+      x1_new(ii) = dx1 * (ii-1 - nxAddNeg) + x1(1) 
     end do
 
     do ii=1,ny1_new
@@ -164,10 +183,10 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
     end do
 
     ! copy of the orginal values in the new array
-    h1_new(nxAddneg+1:nx1_new-nxAddPos,nyAddNeg+1:ny1_new-nyAddPos) = h1
+    h1_new(nxAddneg+1:nx1_new-nxAddPos,nyAddNeg+1:ny1_new-nyAddPos) = h1(:,:)
     ! recopy of the first or last value if the domain extend further
     do ii = 1,nxAddNeg
-      h1_new(ii,:) = h1_new(nxAddNeg,:)
+      h1_new(ii,:) = h1_new(nxAddNeg+1,:)
     end do
 
     do ii = nx1_new-nxAddPos+1,nx1_new
@@ -175,7 +194,7 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
     end do
 
     do ii =1,NyAddNeg
-      h1_new(:,ii) = h1_new(:,nyAddNeg)
+      h1_new(:,ii) = h1_new(:,nyAddNeg+1)
     end do
 
     do ii = ny1_new-nyAddPos+1,ny1_new
@@ -183,15 +202,14 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
     end do
 
     ! create knots for interpolation
-    call db2ink(x1_new-Xs,nx1_new,y1_new-Ys,ny1_new,h1_new, &
-            & kx,ky,iknot,tx(:),ty(:),hKnot,iflag(3))
+    call db2ink(x1_new,nx1_new,y1_new,ny1_new,h1_new, &
+            & kx,ky,iknot,tx(:),ty(:),hKnot,iflag)
 
-    ! loop over the 2D points of the domain
     do ixi = 1,nx2
        ! interpolation of v
       call db2val(cos(tau)*x2(ixi),sin(tau)*x2(ixi),idx,idy,&
                                           tx(:),ty(:),nx1_new,ny1_new,kx,ky,&
-                                          hKnot,h2(ixi) ,iflag(1),&
+                                          hKnot,h2(ixi) ,iflag,&
                                           inbvx,inbvy,iloy,&
                                           w1(:),w2(:),.true.)
     enddo
@@ -204,7 +222,7 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
     deallocate(y1_new)
 end subroutine interpolate_from_2D_to_1D
 
-subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
+subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, tau)
     use bspline_sub_module
 
     implicit none
@@ -221,7 +239,7 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
 
     real, intent(in)                        :: Xs
     real, intent(in)                        :: Ys
-    real, intent(in)                        :: theta
+    real, intent(in)                        :: tau
 
     real, dimension (:,:),intent(in)        :: x2
     real, dimension (:,:),intent(in)        :: z2
@@ -255,6 +273,8 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
 
     integer,dimension(6,2)                  :: iflag
     real                                    :: pi = 3.141592653589793
+    real :: x_world_start, y_world_start, x_world_end, y_world_end
+    real :: min_x, max_x, min_y, max_y
 
     ! initialisation
     !-------------------------------------------------------------------------------
@@ -269,8 +289,6 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
     dx2 = x2(2,1) - x2(1,1)
 
     if (.not. allocated(u2)) allocate(u2(nx2,nz2))
-    ! if (.not. allocated(c2)) allocate(c2(nx2,nz2))
-
     !have to set these before the first evaluate call:
     inbvx = 1
     inbvy = 1
@@ -288,30 +306,47 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
     xmax = x2(nx2,1)
     xmin = x2(1,1)
 
-    ! projection of 2D plane dimension to the 3D axis
-    xmaxOverx = xmax*cos(theta)
-    xmaxOvery = xmax*sin(theta)
-    xminOverx = xmin*cos(theta + pi)
-    xminOvery = xmin*sin(theta + pi)
+    ! ! projection of 2D plane dimension to the 3D axis
+    ! xmaxOverx = xmax*cos(tau)
+    ! xmaxOvery = xmax*sin(tau)
+    ! xminOverx = xmin*cos(tau + pi)
+    ! xminOvery = xmin*sin(tau + pi)
 
-    ! different cases according to the size of the projection
-    ! add points  at the beginning or ath end of the array
-    if (xmaxOverx >= 0) then
-      nxAddPos = floor(max (xmaxOverx + Xs - x1(nx1) , 0.)/dx1)
-      nxAddNeg =  floor(max(xminOverx - Xs, 0.)/dx1)
-    else
-      nxAddNeg =  floor(max(xmaxOverx - Xs, 0.)/dx1)
-      nxAddPos = floor(max (xminOverx - x1(nx1) + Xs, 0.)/dx1)
-    endif
+    ! ! different cases according to the size of the projection
+    ! ! add points  at the beginning or ath end of the array
+    ! if (xmaxOverx >= 0) then
+    !   nxAddPos = floor(max (xmaxOverx + Xs - x1(nx1) , 0.)/dx1)
+    !   nxAddNeg =  floor(max(xminOverx - Xs, 0.)/dx1)
+    ! else
+    !   nxAddNeg =  floor(max(xmaxOverx - Xs, 0.)/dx1)
+    !   nxAddPos = floor(max (xminOverx - x1(nx1) + Xs, 0.)/dx1)
+    ! endif
 
-    if (xmaxOvery >= 0) then
-      nyAddPos = floor(max (xmaxOvery - y1(ny1) + Ys, 0.)/dy1)
-      nyAddNeg =  floor(max(xminOvery - Ys, 0.)/dy1)
-    else
-      nyAddNeg =  floor(max(xmaxOvery - Ys, 0.)/dy1)
-      nyAddPos = floor(max (xminOvery - y1(ny1) + Ys, 0.)/dy1)
-    endif
+    ! if (xmaxOvery >= 0) then
+    !   nyAddPos = floor(max (xmaxOvery - y1(ny1) + Ys, 0.)/dy1)
+    !   nyAddNeg =  floor(max(xminOvery - Ys, 0.)/dy1)
+    ! else
+    !   nyAddNeg =  floor(max(xmaxOvery - Ys, 0.)/dy1)
+    !   nyAddPos = floor(max (xminOvery - y1(ny1) + Ys, 0.)/dy1)
+    ! endif
     
+    x_world_start = Xs + x2(1,1)   * cos(tau)
+    y_world_start = Ys + x2(1,1)   * sin(tau)
+    x_world_end   = Xs + x2(nx2,1) * cos(tau)
+    y_world_end   = Ys + x2(nx2,1) * sin(tau)
+    
+    ! 2. Find the extremes of the segment
+    min_x = min(x_world_start, x_world_end)
+    max_x = max(x_world_start, x_world_end)
+    min_y = min(y_world_start, y_world_end)
+    max_y = max(y_world_start, y_world_end)
+    
+    ! 3. Calculate required padding (in terms of index counts)
+    ! We use ceiling to ensure we encompass the whole range
+    nxAddNeg = ceiling(max(x1(1) - min_x, 0.0) / dx1)
+    nxAddPos = ceiling(max(max_x - x1(nx1), 0.0) / dx1)
+    nyAddNeg = ceiling(max(y1(1) - min_y, 0.0) / dy1)
+    nyAddPos = ceiling(max(max_y - y1(ny1), 0.0) / dy1)
     print*, 'added points', nxAddNeg, nxAddPos, nyAddNeg, nyAddPos
 
     ! set new dimensions
@@ -345,7 +380,7 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
     u1_new(nxAddneg+1:nx1_new-nxAddPos,nyAddNeg+1:ny1_new-nyAddPos,:) = u1
     ! recopy of the first or last value if the domain extend further
     do ii = 1,nxAddNeg
-      u1_new(ii,:,:) = u1_new(nxAddNeg,:,:)
+      u1_new(ii,:,:) = u1_new(nxAddNeg+1,:,:)
     end do
 
     do ii = nx1_new-nxAddPos+1,nx1_new
@@ -353,7 +388,7 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
     end do
 
     do ii =1,NyAddNeg
-      u1_new(:,ii,:) = u1_new(:,nyAddNeg,:)
+      u1_new(:,ii,:) = u1_new(:,nyAddNeg+1,:)
     end do
 
     do ii = ny1_new-nyAddPos+1,ny1_new
@@ -370,7 +405,7 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
     do ieta = 1,nz2
         do ixi = 1,nx2
             ! interpolation of u
-            call db3val(cos(theta)*x2(ixi,ieta),sin(theta)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idy(1),idz(1),&
+            call db3val(cos(tau)*x2(ixi,ieta),sin(tau)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idy(1),idz(1),&
                                                 tx(:),ty(:),tz(:),nx1_new,ny1_new,nz1_new,kx,ky,kz,&
                                                 uKnot, u2(ixi,ieta), iflag(3,1),&
                                                 inbvx(1),inbvy(1),inbvz(1),iloy(1),iloz(1),&
@@ -389,7 +424,7 @@ subroutine interpolate_from_3D_to_2D(u1, x1, y1, z1, u2, Xs, Ys, x2, z2, theta)
     deallocate(z1_new)
 end subroutine interpolate_from_3D_to_2D
 
-subroutine interpolate_from_2D_to_2D(u1,  x1, z1, u2,  Xs, x2, z2, theta)
+subroutine interpolate_from_2D_to_2D(u1,  x1, z1, u2,  Xs, x2, z2, tau)
     use bspline_sub_module
 
     implicit none
@@ -404,7 +439,7 @@ subroutine interpolate_from_2D_to_2D(u1,  x1, z1, u2,  Xs, x2, z2, theta)
     ! real,allocatable,  dimension (:,:),intent(inout)    :: c2
 
     real, intent(in)                                    :: Xs
-    real, intent(in)                                    :: theta
+    real, intent(in)                                    :: tau
 
     real, dimension (:,:),intent(in)                    :: x2
     real, dimension (:,:),intent(in)                    :: z2
@@ -468,8 +503,8 @@ subroutine interpolate_from_2D_to_2D(u1,  x1, z1, u2,  Xs, x2, z2, theta)
     xmin = x2(1,1)
 
     ! projection of 2D plane dimension to the 3D axis
-    xmaxOverx = xmax*cos(theta)
-    xminOverx = xmin*cos(theta + pi)
+    xmaxOverx = xmax*cos(tau)
+    xminOverx = xmin*cos(tau + pi)
 
     ! different cases according to the size of the projection
     ! add points  at the beginning or ath end of the array
@@ -531,14 +566,14 @@ subroutine interpolate_from_2D_to_2D(u1,  x1, z1, u2,  Xs, x2, z2, theta)
     do ieta = 1,nz2
         do ixi = 1,nx2
             ! interpolation of c
-           ! call db2val(cos(theta)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idz(1),&
+           ! call db2val(cos(tau)*x2(ixi,ieta),z2(ixi,ieta),idx(1),idz(1),&
            !                                     tx(:,1),tz(:,1),nx1_new,nz1_new,kx,kz,&
            !                                     cKnot,c2(ixi,ieta) ,iflag(1,1),&
            !                                     inbvx(1),inbvz(1),iloz(1),&
            !                                     w1(:,1),w2(:,1),.true.)
             
             ! interpolation of u
-           call db2val(cos(theta)*x2(ixi,ieta),z2(ixi,ieta),idx(2),idz(2),&
+           call db2val(cos(tau)*x2(ixi,ieta),z2(ixi,ieta),idx(2),idz(2),&
                                                tx(:,2),tz(:,2),nx1_new,nz1_new,kx,kz,&
                                                uKnot,u2(ixi,ieta) ,iflag(1,2),&
                                                inbvx(2),inbvz(2),iloz(2),&
@@ -558,7 +593,7 @@ subroutine interpolate_from_2D_to_2D(u1,  x1, z1, u2,  Xs, x2, z2, theta)
 end subroutine interpolate_from_2D_to_2D
 
 
-subroutine interpolate_from_1D_to_2D(u1,z1,u2,x2,z2,theta)
+subroutine interpolate_from_1D_to_2D(u1,z1,u2,x2,z2,tau)
   use bspline_sub_module
   implicit none
     
@@ -567,7 +602,7 @@ subroutine interpolate_from_1D_to_2D(u1,z1,u2,x2,z2,theta)
 
   real,allocatable,  dimension (:,:),intent(inout)          :: u2
 
-  real, intent(in)                                          :: theta
+  real, intent(in)                                          :: tau
 
   real, dimension (:,:),intent(in)                          :: x2
   real, dimension (:,:),intent(in)                          :: z2
