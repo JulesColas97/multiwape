@@ -115,10 +115,16 @@ contains
             if (allocated(mesh%h_coarse)) deallocate(mesh%h_coarse) 
             allocate(mesh%h_coarse(mesh%nx_coarse))
             mesh%h_coarse = prof_h(mesh%x_coarse, terrain2D%hh, terrain2d%hl, tau_rad, terrain2D%hpos)
+            if (allocated(mesh%hKnot)) deallocate(mesh%hKnot) 
+            if (allocated(mesh%htx)) deallocate(mesh%htx) 
+            call create_1D_interpoland(mesh%h_coarse, mesh%x_coarse, mesh%hKnot, mesh%htx)
         else
             if (allocated(mesh%h_coarse)) deallocate(mesh%h_coarse) 
             allocate(mesh%h_coarse(mesh%nx_coarse))
             mesh%h_coarse = 0.0
+            if (allocated(mesh%hKnot)) deallocate(mesh%hKnot) 
+            if (allocated(mesh%htx)) deallocate(mesh%htx) 
+            call create_1D_interpoland(mesh%h_coarse, mesh%x_coarse, mesh%hKnot, mesh%htx)
         endif 
 
 
@@ -262,15 +268,8 @@ contains
 
             mesh%source_height = simu%source_height
             mesh%source_height_abs = mesh%source_height + interpolate(mesh%hknot, mesh%htx, 0.0)
-            ! print*, "------"
-            ! print*, mesh%hKnot
-
-            ! print*, "---------"
-            ! print*, mesh%htx
-            ! print*, shape(mesh%hKnot)
-            ! print*, shape(mesh%htx)
             call find_first_xc(mesh%x_coarse, mesh%hKnot, mesh%htx, mesh%nx_coarse, simu%source_height, xc0, flag)
-            ! flag = .false.
+
             if (.not. flag) then 
                 print*, "did not find first position for multi domain, set to 0.0"
                 xc0 = 0.0
