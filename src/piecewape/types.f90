@@ -249,6 +249,7 @@ module types
         integer                             :: nb_receiver
         real, allocatable,dimension(:)      :: heights
         logical                             :: side
+        logical                             :: write_flow
         logical                             :: gen_side
         logical                             :: top
         real,allocatable,dimension(:)       :: xplane    

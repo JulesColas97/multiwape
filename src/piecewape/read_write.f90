@@ -79,7 +79,7 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     real, allocatable,dimension(:)      :: yplane
     INTEGER                             :: nb_xplane
     INTEGER                             :: nb_yplane
-    logical                             :: side
+    logical                             :: side, write_flow
 
     ! temporary pml
     integer                             :: pml_size
@@ -108,7 +108,7 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     namelist/input/ case_name, nb_frequencies, nb_tau, tau,taumin, taumax, frequencies, &
                     Lx1,Lx2,Ly1,Ly2,Lz,cfl, &                  
                     continuation,dout, nbout, nb_receiver_heights, receiver_heights,xplane,yplane, &
-                    nb_xplane,nb_yplane, side, &
+                    nb_xplane,nb_yplane, side,write_flow, &
                     case_name,&
                     c0, rho0, gamma0,T0, P0, &
                     impedance_mode, impedance_sigmae, impedance_alphae, &
@@ -170,6 +170,10 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     pml_param=50000.0
     pml_n=2.5
 
+
+    ! default output
+    side = .true.
+    write_flow = .false.
 
     ! default Atmospheric values 
     c0 = 342
@@ -285,6 +289,7 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     output%heights = receiver_heights(1:output%nb_receiver)
     output%side = side
     output%gen_side = side
+    output%write_flow = write_flow
 
     allocate(output%xplane(nb_xplane))
     output%xplane = xplane(1:nb_xplane)    
