@@ -520,6 +520,7 @@ end subroutine write_planes
 subroutine write_receiver(case_name,tau,freq, nx,heights, receiver, mesh)
     use hdf5
     use utils
+    use types
     implicit none
 
     ! input variables

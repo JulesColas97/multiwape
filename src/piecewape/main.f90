@@ -95,7 +95,7 @@ do kk = first_angle_index,size(simu%tau)
         print*, '-------------------'
         print*, 'start propa for frequency: ', simu%frequencies(ii)
         ! initialize mesh for propa at one frequency
-        call init_mesh(simu%tau(kk), simu%frequencies(ii),&
+        call init_mesh2(simu%tau(kk), simu%frequencies(ii),&
                         var0%c,simu, terrain2D, pml,output%dout)
 
         ! nbout for the meanflow interpolation over a coarse grid

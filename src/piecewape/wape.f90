@@ -46,7 +46,11 @@ contains
         complex                                                 :: eye = (0.0,1.0), phi_interp
         integer                                                 :: ii,jj, kk, index, idom
         real, dimension(:,:), allocatable   :: x_coarse_grid_rot, z_coarse_grid_rot, x_rec_grid_rot, z_rec_grid_rot
-        real                                                    :: abs_source_height
+        real                                                    :: abs_source_height, t
+
+         real, parameter :: level_threshold_db = -100.0   ! tune to taste
+         real            :: phi0_max_abs, phi0_level_db
+         integer :: ixend
 
 
         ! time computation 
@@ -117,6 +121,10 @@ contains
         ! loop over the domain 
         !----------------------------------------------------------------------
         do idom=1, mesh%ndomain
+
+
+
+
         ! create sub domain mesh 
         nx = mesh%nxc(idom)
         nz = mesh%nzc(idom)
@@ -141,6 +149,14 @@ contains
         allocate(sol%phi(nx, nz))
         allocate(phi_temp(nx, nz))
         allocate(sol%p_over_p0(nx, nz))
+        ! damp starter inside the PML 
+
+        do ii = nz - pml%size, nz
+             t = real(ii - (nz - pml%size), kind=8) / real(pml%size, kind=8)
+             phi0(ii, idom) = phi0(ii, idom) * cos(0.5_8 * pi * t)**2
+        enddo
+
+
         call propa_1angle_1freq_1domain(phi0(1:nz,idom), sol%phi, sol%p_over_p0, &
             f, freq%k0, imp%beta, var0%c,  &
             pe_model,  flow2D%h10, flow2D%h12, flow2D%h20, &
@@ -194,7 +210,7 @@ contains
             x_coarse_grid_rot = (mesh%x_coarse_grid-xc)*cos(ac) + (mesh%z_coarse_grid-zc)*sin(ac)
             z_coarse_grid_rot = -(mesh%x_coarse_grid-xc)*sin(ac) +(mesh%z_coarse_grid-zc)*cos(ac)
 
-            call bilinear_interp(sol%p_over_p0, 0.0, 0.0, mesh%dx, mesh%dz, &
+            call bilinear_interp(sol%p_over_p0(:,1:nz-pml%size), 0.0, 0.0, mesh%dx, mesh%dz, &
             x_coarse_grid_rot, z_coarse_grid_rot, sol%deltaL_side)
             
 
@@ -205,6 +221,31 @@ contains
         z_rec_grid_rot = -(mesh%x_rec_grid-xc)*sin(ac) +(mesh%z_rec_grid-zc)*cos(ac)
         call bilinear_interp(sol%p_over_p0, 0.0, 0.0, mesh%dx, mesh%dz, &
             x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
+
+
+        phi0_max_abs = 20*log10(max(maxval(abs(sol%p_over_p0(10:nx-10, &
+            & int(floor(20/mesh%dz))))), 1e-10))
+        if (phi0_max_abs < -50) then
+            print*, "  [wape] domain", idom, ": field level =", phi0_level_db, &
+                    "dB < threshold (", level_threshold_db, "dB) — stopping propagation"
+            ! remaining phi0 columns are already 0 → bilinear_interp will return 0
+            ixend = int(floor(mesh%x_grid(1,1)/mesh%dx_coarse))
+            sol%deltaL_rec(ixend:mesh%nx_coarse,:) = 1e-10
+            if (output%side) then
+            sol%deltaL_side(ixend:mesh%nx_coarse,:) = 1e-10
+            end if
+            ! → post-loop 20*log10(max(...,1e-10)) clamps to -200 dB automatically
+            deallocate(sol%p_over_p0)
+            deallocate(sol%phi)
+            deallocate(phi_temp)
+            deallocate(mesh%x_grid)
+            deallocate(mesh%z_grid)
+            t_interp = t_interp + finish_interp- start_interp
+            exit
+        endif
+
+
+
         ! call spline2D_interp(sol%p_over_p0(1:nx,1:nz), mesh%x(1:nx), mesh%z(1:nz), &
         !     x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
         CALL CPU_TIME(finish_interp)
