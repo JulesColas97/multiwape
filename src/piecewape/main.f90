@@ -127,7 +127,7 @@ do kk = first_angle_index,size(simu%tau)
         endif 
         
         call write_receiver(simu%case_name,simu%tau(kk),simu%frequencies(ii),mesh%nx_coarse,&
-                      & output%heights, sol%deltaL_rec)
+                      & output%heights, sol%deltaL_rec, mesh)
         ! 
         ! call  write_planes(simu%case_name,simu%tau(kk),simu%frequencies(ii),sol,output)
         ! 

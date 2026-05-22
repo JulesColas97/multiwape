@@ -517,7 +517,7 @@ end subroutine write_planes
 
 
 !! @brief Write receiver
-subroutine write_receiver(case_name,tau,freq, nx,heights, receiver)
+subroutine write_receiver(case_name,tau,freq, nx,heights, receiver, mesh)
     use hdf5
     use utils
     implicit none
@@ -528,6 +528,7 @@ subroutine write_receiver(case_name,tau,freq, nx,heights, receiver)
     real,dimension(:,:), intent(in)                          :: receiver
     real,intent(in)                                         :: tau, freq
     real,dimension(:),intent(in)                            :: heights
+    type(mesh_2D), INTENT(IN)                               :: mesh
 
     ! HDF5 variables
     integer(HID_T)                                          :: file_id, group_id
@@ -566,6 +567,11 @@ subroutine write_receiver(case_name,tau,freq, nx,heights, receiver)
     call h5gcreate_f(file_id, group_name, group_id, error)
 
     call write_2Darray(receiver, nx, size(heights),'deltaL',group_id)
+    call  write_1Darray(mesh%Lxc,mesh%ndomain,'Lxc',group_id)
+    call  write_1Darray(mesh%Lzc,mesh%ndomain,'Lzc',group_id)
+    call  write_1Darray(mesh%xc,mesh%ndomain,'xc',group_id)
+    call  write_1Darray(mesh%zc,mesh%ndomain,'zc',group_id)
+    call  write_1Darray(mesh%ac,mesh%ndomain,'ac',group_id)
     call h5gclose_f(group_id, error)
     ! close file
     call h5fclose_f(file_id,error)
@@ -619,6 +625,7 @@ subroutine write_mesh(case_name,tau,mesh)
     call  write_2Darray(mesh%z_coarse_grid,size(mesh%x_coarse),size(mesh%z_coarse),'z_grid',group_id)
     call  write_1Darray(mesh%h_coarse,size(mesh%x_coarse),'h',group_id)
     call  write_1real(tau,'tau',group_id)
+
 
     ! close group
     call h5gclose_f(group_id, error)
