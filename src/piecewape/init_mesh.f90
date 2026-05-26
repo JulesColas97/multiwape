@@ -504,6 +504,9 @@ contains
             mesh%nxc(ii) = floor(mesh%Lxc(ii)/mesh%dx) + 3
             mesh%nzc(ii) = floor(mesh%Lzc(ii)/mesh%dz) + 1
 
+            print*, "initialized multi domain"
+            print*, "max Lxc=", maxval(mesh%Lxc)
+            print*, "max Lzc=", maxval(mesh%Lzc)
             mesh%nxmax = maxval(mesh%nxc)
             mesh%nzmax = maxval(mesh%nzc)
             mesh%nx = mesh%nxmax
@@ -846,6 +849,9 @@ contains
 
 
             
+            print*, "initialized multi domain"
+            print*, "max Lxc=", maxval(mesh%Lxc)
+            print*, "max Lzc=", maxval(mesh%Lzc)
 
             mesh%nxmax = maxval(mesh%nxc)
             mesh%nzmax = maxval(mesh%nzc)

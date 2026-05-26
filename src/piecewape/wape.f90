@@ -121,10 +121,7 @@ contains
         ! loop over the domain 
         !----------------------------------------------------------------------
         do idom=1, mesh%ndomain
-
-
-
-
+        ! print*, "idom:", idom
         ! create sub domain mesh 
         nx = mesh%nxc(idom)
         nz = mesh%nzc(idom)
@@ -223,26 +220,26 @@ contains
             x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
 
 
-        phi0_max_abs = 20*log10(max(maxval(abs(sol%p_over_p0(10:nx-10, &
-            & int(floor(20/mesh%dz))))), 1e-10))
-        if (phi0_max_abs < -50) then
-            print*, "  [wape] domain", idom, ": field level =", phi0_level_db, &
-                    "dB < threshold (", level_threshold_db, "dB) — stopping propagation"
-            ! remaining phi0 columns are already 0 → bilinear_interp will return 0
-            ixend = int(floor(mesh%x_grid(1,1)/mesh%dx_coarse))
-            sol%deltaL_rec(ixend:mesh%nx_coarse,:) = 1e-10
-            if (output%side) then
-            sol%deltaL_side(ixend:mesh%nx_coarse,:) = 1e-10
-            end if
-            ! → post-loop 20*log10(max(...,1e-10)) clamps to -200 dB automatically
-            deallocate(sol%p_over_p0)
-            deallocate(sol%phi)
-            deallocate(phi_temp)
-            deallocate(mesh%x_grid)
-            deallocate(mesh%z_grid)
-            t_interp = t_interp + finish_interp- start_interp
-            exit
-        endif
+        ! phi0_max_abs = 20*log10(max(maxval(abs(sol%p_over_p0(10:nx-10, &
+        !     & int(floor(20/mesh%dz))))), 1e-10))
+        ! if (phi0_max_abs < -50) then
+        !     print*, "  [wape] domain", idom, ": field level =", phi0_level_db, &
+        !             "dB < threshold (", level_threshold_db, "dB) — stopping propagation"
+        !     ! remaining phi0 columns are already 0 → bilinear_interp will return 0
+        !     ixend = int(floor(mesh%x_grid(1,1)/mesh%dx_coarse))
+        !     sol%deltaL_rec(ixend:mesh%nx_coarse,:) = 1e-10
+        !     if (output%side) then
+        !     sol%deltaL_side(ixend:mesh%nx_coarse,:) = 1e-10
+        !     end if
+        !     ! → post-loop 20*log10(max(...,1e-10)) clamps to -200 dB automatically
+        !     deallocate(sol%p_over_p0)
+        !     deallocate(sol%phi)
+        !     deallocate(phi_temp)
+        !     deallocate(mesh%x_grid)
+        !     deallocate(mesh%z_grid)
+        !     t_interp = t_interp + finish_interp- start_interp
+        !     exit
+        ! endif
 
 
 
