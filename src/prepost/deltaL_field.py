@@ -370,6 +370,9 @@ class DeltaLField:
         deltaL = np.zeros(
             (self.mesh.nr, 2 * self.mesh.ntau - 1, self.mesh.nz, self.nfreq, self.nheight)
         )
+        terrain = np.zeros(
+            (self.mesh.nr, 2 * self.mesh.ntau - 1)
+        )
         tau = np.zeros((2 * self.mesh.ntau - 1))
 
         for ii in range(self.mesh.ntau - 1):
@@ -378,13 +381,22 @@ class DeltaLField:
                     self.deltaL[:, ii, :, :, :]
                     + self.deltaL[:, ii + 1, :, :, :]
             )
+            
+            terrain[:, 2 * ii] = self.terrain[:, ii]
+            terrain[:, 2 * ii + 1] = 0.5 * (
+                    self.terrain[:, ii]
+                    + self.terrain[:, ii + 1]
+            )
+            
             tau[2 * ii] = self.mesh.tau_array[ii]
             tau[2 * ii + 1] = 0.5 * (self.mesh.tau_array[ii] + self.mesh.tau_array[ii + 1])
 
         deltaL[:, -1, :, :] = self.deltaL[:, -1, :, :]
+        terrain[:, -1] = self.terrain[:, -1]
         tau[-1] = self.mesh.tau_array[-1]
 
         self.deltaL = deltaL
+        self.terrain = terrain
         self.mesh.tau_array = tau
 
         self.mesh.createPolarGrid()
