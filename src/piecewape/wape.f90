@@ -112,12 +112,12 @@ contains
         !     & (exp(-((freq%k0*(mesh%z-source_height))**2)/3))
 
         abs_source_height = -(0.0-mesh%xc(1))*sin(mesh%ac(1)) + (mesh%source_height_abs - mesh%zc(1))*cos(mesh%ac(1))
-        ! phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z-abs_source_height))**2)* &
-        !     & (exp(-((freq%k0*(mesh%z-abs_source_height))**2)/3))
+        phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z-abs_source_height))**2)* &
+            & (exp(-((freq%k0*(mesh%z-abs_source_height))**2)/3))
 
-        phi0(:,1) = sqrt(eye*freq%k0)*( & 
-            (1.3717-0.3701*(freq%k0*(mesh%z-abs_source_height))**2)*(exp(-1/3*(freq%k0*(mesh%z-abs_source_height)**2)) + & 
-            (1-imp%beta)/(1+imp%beta)*(1.3717-0.3701*(freq%k0*(mesh%z+abs_source_height))**2)*(exp(-1/3*(freq%k0*(mesh%z+abs_source_height))**2)))
+        ! phi0(:,1) = sqrt(eye*freq%k0)*( & 
+        !     (1.3717-0.3701*(freq%k0*(mesh%z-abs_source_height))**2)*(exp(-1/3*(freq%k0*(mesh%z-abs_source_height)**2)) + & 
+        !     (1-imp%beta)/(1+imp%beta)*(1.3717-0.3701*(freq%k0*(mesh%z+abs_source_height))**2)*(exp(-1/3*(freq%k0*(mesh%z+abs_source_height))**2))))
         ! phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(z0-abs_source_height))**2)* &
         !     & (exp(-((freq%k0*(z0-abs_source_height))**2)/3))
         ! print*, phi0(:,1)
