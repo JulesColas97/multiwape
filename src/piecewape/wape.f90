@@ -112,9 +112,12 @@ contains
         !     & (exp(-((freq%k0*(mesh%z-source_height))**2)/3))
 
         abs_source_height = -(0.0-mesh%xc(1))*sin(mesh%ac(1)) + (mesh%source_height_abs - mesh%zc(1))*cos(mesh%ac(1))
-        phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z-abs_source_height))**2)* &
-            & (exp(-((freq%k0*(mesh%z-abs_source_height))**2)/3))
+        ! phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z-abs_source_height))**2)* &
+        !     & (exp(-((freq%k0*(mesh%z-abs_source_height))**2)/3))
 
+        phi0(:,1) = sqrt(eye*freq%k0)*( & 
+            (1.3717-0.3701*(freq%k0*(mesh%z-abs_source_height))**2)*(exp(-1/3*(freq%k0*(mesh%z-abs_source_height)**2)) + & 
+            (1-imp%beta)/(1+imp%beta)*(1.3717-0.3701*(freq%k0*(mesh%z+abs_source_height))**2)*(exp(-1/3*(freq%k0*(mesh%z+abs_source_height))**2)))
         ! phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(z0-abs_source_height))**2)* &
         !     & (exp(-((freq%k0*(z0-abs_source_height))**2)/3))
         ! print*, phi0(:,1)
@@ -148,10 +151,10 @@ contains
         allocate(sol%p_over_p0(nx, nz))
         ! damp starter inside the PML 
 
-        do ii = nz - pml%size, nz
-             t = real(ii - (nz - pml%size), kind=8) / real(pml%size, kind=8)
-             phi0(ii, idom) = phi0(ii, idom) * cos(0.5_8 * pi * t)**2
-        enddo
+        ! do ii = nz - pml%size, nz
+        !      t = real(ii - (nz - pml%size), kind=8) / real(pml%size, kind=8)
+        !      phi0(ii, idom) = phi0(ii, idom) * cos(0.5_8 * pi * t)**2
+        ! enddo
 
 
         call propa_1angle_1freq_1domain(phi0(1:nz,idom), sol%phi, sol%p_over_p0, &
