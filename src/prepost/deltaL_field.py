@@ -147,7 +147,7 @@ class DeltaLField:
         self.mesh.yS = inputs.Ys_flow
         self.mesh.createPolarGrid()
         self.source_heights = np.array([inputs.source_height])
-        self.frequencies = np.array(inputs.frequencies)
+        self.frequencies = np.atleast_1d(inputs.frequencies)
         
         # create matrice for deltaL polar 
         self.deltaL = np.zeros(
