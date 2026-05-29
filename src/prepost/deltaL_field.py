@@ -319,7 +319,7 @@ class DeltaLField:
         self.deltaL[ixmin : ixmax + 1, itau, :, :, iheight] = res.deltaL
         self.terrain[ixmin : ixmax + 1, itau] = res.h
         # copy last values
-        self.deltaL[ixmax+1:, itau , :, :, iheight] = self.deltaL[ixmax, itau, :, :, iheight][None,:,:,]
+        self.deltaL[ixmax:, itau , :, :, iheight] = self.deltaL[ixmax-1, itau, :, :, iheight][None,:,:,]
 
 
     def concatenateAllAngles(self):
