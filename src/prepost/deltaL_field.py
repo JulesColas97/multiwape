@@ -318,8 +318,9 @@ class DeltaLField:
         # logging.info(f"height = {height}, tau = {tau}")
         self.deltaL[ixmin : ixmax + 1, itau, :, :, iheight] = res.deltaL
         self.terrain[ixmin : ixmax + 1, itau] = res.h
+        last_x_index = np.where(arr > threshold)[0][-1]
         # copy last values
-        self.deltaL[ixmax:, itau , :, :, iheight] = self.deltaL[ixmax-1, itau, :, :, iheight][None,:,:,]
+        self.deltaL[last_x_index:, itau , :, :, iheight] = self.deltaL[last_x_index, itau, :, :, iheight][None,:,:,]
 
 
     def concatenateAllAngles(self):
@@ -446,9 +447,11 @@ class DeltaLField:
         if fname is None:
             fname = self.savename
         print('loading delta L ...')
+        start = time.time()
         with open(fname,'rb') as file:
             self.__dict__ = pickle.load(file)
         print('done loading pickle')
+        pickle_time = time.time()
 
         with h5py.File(fname[:-3]+'h5', "r") as f:
             if ('deltaL' in f):
@@ -457,6 +460,9 @@ class DeltaLField:
                 self.mesh.x_grid = np.array(f['x_grid'])
                 self.mesh.y_grid = np.array(f['y_grid'])
                 self.mesh.z_grid = np.array(f['z_grid'])
+        h5= time.time()
+        print("pickle load=", pickle_time - start)
+        print("h5 load=", h5 - pickle_time)
         print('done.')
 
     def interpolate(self, new_mesh: Mesh):
@@ -476,12 +482,12 @@ class DeltaLField:
             logging.info("Interpolating from Cartesian grid using RegularGrid")
 
             points_3d = (self.mesh.x_array, self.mesh.y_array, self.mesh.z_array)
-            interp_3d = RegularGridInterpolator(points_3d, self.deltaL, bounds_error=False, fill_value=0.0)
+            interp_3d = RegularGridInterpolator(points_3d, self.deltaL, bounds_error=False, fill_value=-1000.0)
             self.deltaL = interp_3d(xi_target)
 
             points_2d = (self.mesh.x_array, self.mesh.y_array)
             targets_2d = (new_mesh.x_grid[:,:,0], new_mesh.y_grid[:,:,0])
-            interp_2d = RegularGridInterpolator(points_2d, self.terrain, bounds_error=False, fill_value=0.0)
+            interp_2d = RegularGridInterpolator(points_2d, self.terrain, bounds_error=False, fill_value=-1000.0)
             # For Cartesian RegularGrid, we can pass targets as a tuple of arrays or stacked
             self.terrain = interp_2d(np.stack(targets_2d, axis=-1))
     
