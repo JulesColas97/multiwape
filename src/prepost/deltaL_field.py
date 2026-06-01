@@ -321,6 +321,7 @@ class DeltaLField:
         last_x_index = np.where(res.deltaL > -180)[0][-1]
         # copy last values
         self.deltaL[last_x_index:, itau , :, :, iheight] = self.deltaL[last_x_index-1, itau, :, :, iheight][None,:,:,]
+        self.terrain[last_index : , itau] = self.terrain[last_x_index-1,itau][None]
 
 
     def concatenateAllAngles(self):
