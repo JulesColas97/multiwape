@@ -318,7 +318,7 @@ class DeltaLField:
         # logging.info(f"height = {height}, tau = {tau}")
         self.deltaL[ixmin : ixmax + 1, itau, :, :, iheight] = res.deltaL
         self.terrain[ixmin : ixmax + 1, itau] = res.h
-        last_x_index = np.where(res.deltaL > threshold)[0][-1]
+        last_x_index = np.where(res.deltaL > -180)[0][-1]
         # copy last values
         self.deltaL[last_x_index:, itau , :, :, iheight] = self.deltaL[last_x_index, itau, :, :, iheight][None,:,:,]
 
