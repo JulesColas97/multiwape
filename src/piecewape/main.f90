@@ -117,8 +117,7 @@ do kk = first_angle_index,size(simu%tau)
            call propa_1angle_1freq_gtpe(var0, simu%tau(kk), simu%frequencies(ii),&
                     simu%source_height, imp, pml, flow2D, mesh, sol, output)
         end if
-        
-        
+       
         ! writing solution
         !-----------------------------------------------------------------------
         print*, 'Writing solution'

@@ -125,7 +125,8 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,pml,flow2D,mesh,
     H_a  = mesh%h(1)
     Hp_a = mesh%hp(1)
     Hpp_a = mesh%hpp(1)
-    z_a = (mesh%z*(mesh%Lz - H_a)/mesh%Lz) + H_a
+    z_a = mesh%z_grid(1,:)
+    ! z_a = (mesh%z*(mesh%Lz - H_a)/mesh%Lz) + H_a
 
     !init pml
     pml%iza = minloc(abs(z_a-mesh%Lz+pml%size*mesh%dz),1)
@@ -187,7 +188,8 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,pml,flow2D,mesh,
       H_b  = mesh%h(kk)
       Hp_b = mesh%hp(kk)
       Hpp_b = mesh%hpp(kk)
-      z_b = (mesh%z*(mesh%Lz - H_b)/mesh%Lz) + H_b
+      ! z_b = (mesh%z*(mesh%Lz - H_b)/mesh%Lz) + H_b
+      z_b = mesh%z_grid(kk,:)
       !init pml
       pml%izb = minloc(abs(z_b-mesh%Lz+pml%size*mesh%dz),1)
       if (z_b(pml%izb)<(mesh%Lz-pml%size*mesh%dz)) then
@@ -340,6 +342,8 @@ subroutine propa_1angle_1freq_gtpe(var0,tau,f,source_height,imp,pml,flow2D,mesh,
         ! Compute delta L
         sol%p_over_p0(:,1) =abs(sqrt(mesh%x(kk)**2+(z_b-abs_source_height)**2)*phi_b(:) &
             & /sqrt(mesh%x(kk))*exp(eye*freq%k0*mesh%x(kk)))
+
+
         zb_coarse = (mesh%z_coarse*(mesh%Lz_coarse-h_b)/mesh%Lz_coarse)+h_b
 
         ! print *, sol%p_over_p0(10)

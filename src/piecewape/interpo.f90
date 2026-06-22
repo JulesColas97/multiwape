@@ -202,7 +202,7 @@ subroutine interpolate_from_2D_to_1D(h1, x1, y1, h2, Xs, Ys, x2, tau)
     end do
 
     ! create knots for interpolation
-    call db2ink(x1_new,nx1_new,y1_new,ny1_new,h1_new, &
+    call db2ink(x1_new-Xs,nx1_new,y1_new-Ys,ny1_new,h1_new, &
             & kx,ky,iknot,tx(:),ty(:),hKnot,iflag)
 
     do ixi = 1,nx2

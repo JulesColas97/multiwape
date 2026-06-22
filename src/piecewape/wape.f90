@@ -105,7 +105,7 @@ contains
         idom = 1 
         ! salomon start for a point source 
         do kk=1,mesh%nzc(idom)
-            z0(kk) = z_grid(1,kk,1)
+            z0(kk) = compute_z_grid(1,kk,1)
         enddo
 
         ! phi0(:,1) = sqrt(eye*freq%k0)*(1.3717-0.3701*(freq%k0*(mesh%z-source_height))**2)* &
@@ -135,8 +135,8 @@ contains
         allocate(mesh%z_grid(nx,nz))
         do ii=1,nx
             do jj=1,nz
-            mesh%x_grid(ii,jj) = x_grid(ii,jj,idom)
-            mesh%z_grid(ii,jj) = z_grid(ii,jj,idom)
+            mesh%x_grid(ii,jj) = compute_x_grid(ii,jj,idom)
+            mesh%z_grid(ii,jj) = compute_z_grid(ii,jj,idom)
             enddo
         enddo
         CALL CPU_TIME(start_flow)
@@ -181,8 +181,8 @@ contains
             x0 = 0.0
             z0 = 0.0
             do kk=1,mesh%nzc(ii)
-                x0(kk) = (x_grid(1,kk,ii)-xc)*cos(ac) + (z_grid(1,kk,ii)-zc)*sin(ac)
-                z0(kk) = -(x_grid(1,kk,ii)-xc)*sin(ac) + (z_grid(1,kk,ii)-zc)*cos(ac)
+                x0(kk) = (compute_x_grid(1,kk,ii)-xc)*cos(ac) + (compute_z_grid(1,kk,ii)-zc)*sin(ac)
+                z0(kk) = -(compute_x_grid(1,kk,ii)-xc)*sin(ac) + (compute_z_grid(1,kk,ii)-zc)*cos(ac)
             enddo
             
             ! clipping z to the ground 
@@ -223,6 +223,8 @@ contains
             x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
 
 
+        ! stop the computation if value at the the receiver in the last domain
+        ! computed are very small
         ! phi0_max_abs = 20*log10(max(maxval(abs(sol%p_over_p0(10:nx-10, &
         !     & int(floor(20/mesh%dz))))), 1e-10))
         ! if (phi0_max_abs < -50) then
@@ -245,9 +247,6 @@ contains
         ! endif
 
 
-
-        ! call spline2D_interp(sol%p_over_p0(1:nx,1:nz), mesh%x(1:nx), mesh%z(1:nz), &
-        !     x_rec_grid_rot, z_rec_grid_rot, sol%deltaL_rec)
         CALL CPU_TIME(finish_interp)
         deallocate(sol%p_over_p0)
         deallocate(sol%phi)

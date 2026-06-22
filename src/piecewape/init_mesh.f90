@@ -6,8 +6,8 @@ module create_mesh
     public :: clean_coarse_mesh
     public :: init_mesh
     public :: init_receiver
-    public :: x_grid
-    public :: z_grid
+    public :: compute_x_grid
+    public :: compute_z_grid
 
     type(mesh_2D) :: mesh 
 
@@ -94,6 +94,7 @@ contains
             do ii=1, floor((mesh%Lx_coarse + 100.0)/output%dout)
                 x_temp(ii) =  output%dout * (ii-1) - 50.0
             enddo 
+            print*, terrain2D%Xs, terrain2D%Ys
             call interpolate_from_2D_to_1D(terrain2D%h, terrain2D%x, terrain2D%y,  &
                 mesh%h_coarse, terrain2D%Xs, terrain2D%Ys, & 
                 x_temp, tau_rad)
@@ -193,14 +194,14 @@ contains
     end subroutine 
 
 
-    function x_grid(ix, iz, idom) result(x)
+    function compute_x_grid(ix, iz, idom) result(x)
         integer, intent(in)  :: ix, iz, idom
         real :: x
             x = mesh%xc(idom) + (ix -1) * mesh%dx * cos(mesh%ac(idom)) & 
                 - (iz-1)*mesh%dz*sin(mesh%ac(idom))
     end function
 
-    function z_grid(ix, iz, idom) result(z)
+    function compute_z_grid(ix, iz, idom) result(z)
         integer, intent(in)  :: ix, iz, idom
         real :: z
             z = mesh%zc(idom) + (ix -1) * mesh%dx * sin(mesh%ac(idom)) &
@@ -365,6 +366,7 @@ contains
                 print*, "did not find first position for multi domain, set to 0.0"
                 xc0 = 0.0
             endif 
+            ! xc0 = 0.0
             print*, "first position at ", xc0
 
             ! set th initial  x coordinate of each sub domain 
@@ -550,8 +552,8 @@ contains
             !     mesh%x_grid(mesh%nxc(ii),mesh%nzc(ii),ii))) then
             !     mesh%connectivity(ii,jj) = .true. 
             ! end if 
-            if (x_grid(1,mesh%nzc(jj),jj) < max(x_grid(mesh%nxc(ii),1,ii), &
-                x_grid(mesh%nxc(ii),mesh%nzc(ii),ii))) then
+            if (compute_x_grid(1,mesh%nzc(jj),jj) < max(compute_x_grid(mesh%nxc(ii),1,ii), &
+                compute_x_grid(mesh%nxc(ii),mesh%nzc(ii),ii))) then
                 mesh%connectivity(ii,jj) = .true. 
             end if 
             enddo
@@ -559,6 +561,7 @@ contains
 
         elseif (simu%pe_model == 5) then 
             print*, "Initialize with curvilinear mesh"
+            mesh%Lz = mesh%Lz_coarse 
             mesh%ndomain = 1 
             mesh%nx = floor(mesh%Lx/mesh%dx)+1
             mesh%nz = floor(mesh%Lz/mesh%dz)+1
@@ -606,7 +609,7 @@ contains
             mesh%x_grid(:, ii) = mesh%x
             enddo
             do ii = 1, mesh%nx
-            mesh%z_grid(ii,:) = mesh%h(ii) + mesh%z*(mesh%Lz - mesh%h(ii))/mesh%Lz
+            mesh%z_grid(ii,:) = mesh%h(ii) + mesh%z*(mesh%Lz - (mesh%h(ii) - minval(mesh%h)))/mesh%Lz
             enddo 
         else 
             mesh%ndomain = 1 
@@ -896,8 +899,8 @@ contains
             !     mesh%x_grid(mesh%nxc(ii),mesh%nzc(ii),ii))) then
             !     mesh%connectivity(ii,jj) = .true. 
             ! end if 
-            if (x_grid(1,mesh%nzc(jj),jj) < max(x_grid(mesh%nxc(ii),1,ii), &
-                x_grid(mesh%nxc(ii),mesh%nzc(ii),ii))) then
+            if (compute_x_grid(1,mesh%nzc(jj),jj) < max(compute_x_grid(mesh%nxc(ii),1,ii), &
+                compute_x_grid(mesh%nxc(ii),mesh%nzc(ii),ii))) then
                 mesh%connectivity(ii,jj) = .true. 
             end if 
             enddo
@@ -906,6 +909,7 @@ contains
         elseif (simu%pe_model == 5) then 
             print*, "Initialize with curvilinear mesh"
             mesh%ndomain = 1 
+            mesh%Lz = mesh%Lz_coarse
             mesh%nx = floor(mesh%Lx/mesh%dx)+1
             mesh%nz = floor(mesh%Lz/mesh%dz)+1
 
@@ -952,7 +956,8 @@ contains
             mesh%x_grid(:, ii) = mesh%x
             enddo
             do ii = 1, mesh%nx
-            mesh%z_grid(ii,:) = mesh%h(ii) + mesh%z*(mesh%Lz - mesh%h(ii))/mesh%Lz
+            ! mesh%z_grid(ii,:) = mesh%h(ii) + mesh%z*(mesh%Lz - mesh%h(ii))/mesh%Lz
+            mesh%z_grid(ii,:) = mesh%h(ii) + mesh%z*(mesh%Lz +minval(mesh%h)- (mesh%h(ii)))/(mesh%Lz + minval(mesh%h))
             enddo 
         else 
             mesh%ndomain = 1 
