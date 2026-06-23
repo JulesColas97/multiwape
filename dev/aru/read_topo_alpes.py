@@ -57,12 +57,12 @@ lon_step = 1 / (111111 * np.cos(np.radians(lat_center)))
 
 R = max((lat_max - lat_min)/lat_step, (lon_max - lon_min)/lon_step)
 print(R)
-N = 200
+N = 400
 x, y, altitudes = read_topography(lon_center, lat_center, R, N, set_0_to_center=False)
 x = x* lon_step
 y = y*lat_step 
     
-fname = f"./alpes_coarse.h5"
+fname = f"./alpes_coarse2.h5"
 with h5py.File(fname,'w') as f:
     f.create_dataset("h", data=altitudes)
     f.create_dataset("x", data=x)
