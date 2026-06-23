@@ -987,8 +987,8 @@ contains
             mesh%nx = mesh%nxmax
             mesh%nz = mesh%nzmax
 
-            ! allocate(mesh%x_grid(mesh%nxmax, mesh%nzmax))
-            ! allocate(mesh%z_grid(mesh%nxmax, mesh%nzmax))
+            allocate(mesh%x_grid(mesh%nxmax, mesh%nzmax))
+            allocate(mesh%z_grid(mesh%nxmax, mesh%nzmax))
             allocate(mesh%x(mesh%nxmax))
             allocate(mesh%z(mesh%nzmax))
 
@@ -999,11 +999,11 @@ contains
 
             do ii = 1, mesh%nzmax
                 mesh%z(ii) = mesh%dz*(ii -1)
-                ! mesh%x_grid(:,ii) = mesh%x
+                mesh%x_grid(:,ii) = mesh%x
             enddo
 
             do ii = 1, mesh%nxmax
-                ! mesh%z_grid(ii,:) = mesh%z
+                mesh%z_grid(ii,:) = mesh%z
             enddo
 
             ! set the connectivty matrix 
@@ -1034,6 +1034,8 @@ contains
             deallocate(mesh%Lzc)
             deallocate(mesh%nxc)
             deallocate(mesh%nzc)
+            if (allocated(mesh%x_grid)) deallocate(mesh%x_grid)
+            if (allocated(mesh%z_grid)) deallocate(mesh%z_grid)
         end if 
     end subroutine 
 

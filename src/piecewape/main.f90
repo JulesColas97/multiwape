@@ -7,6 +7,7 @@ use interpo
 use read_write
 use hdf5
 use wape
+use pwape
 use gtpe
 use create_mesh
 use initialize_flow
@@ -109,9 +110,13 @@ do kk = first_angle_index,size(simu%tau)
         
         ! perform PE resolution
         !-----------------------------------------------------------------------
-        if (simu%pe_model /= 5) then 
-            call  propa_1angle_1freq(var0,simu%tau(kk),simu%frequencies(ii),&
+        if (simu%multi_domain .eqv. .true.) then 
+            call  pwape_1angle_1freq(var0,simu%tau(kk),simu%frequencies(ii),&
                             simu%pe_model,simu%source_height,imp,pml, sol, output)
+        else if (simu%pe_model /= 5) then 
+            call  wape_1angle_1freq(var0,simu%tau(kk),simu%frequencies(ii),&
+                            simu%pe_model,simu%source_height,imp,pml, sol, output)
+
         else if (simu%pe_model == 5) then 
            call init_meanflow_freq(simu%pe_model,mesh,output%nbout,mesh%nx,mesh%nz,var0%c,1)
            call propa_1angle_1freq_gtpe(var0, simu%tau(kk), simu%frequencies(ii),&

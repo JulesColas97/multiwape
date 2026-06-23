@@ -622,6 +622,9 @@ subroutine interpolate_from_1D_to_2D(u1,z1,u2,x2,z2,tau)
   inbvz = 1
 
   nz1 = size(z1)
+  nx2 = size(x2, 1)
+  nz2 = size(x2, 2)
+  if (.not. allocated(u2)) allocate(u2(nx2,nz2))
 
 
   nx2 = size(x2, 1)

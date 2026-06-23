@@ -103,6 +103,10 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     logical :: multi_domain
     real :: domain_step
     integer :: i
+    character(len=256) :: filename
+    character(len=256) :: arg
+    integer :: num_args
+    logical :: file_exists
 
     ! define element to be read from input.nml
     namelist/input/ case_name, nb_frequencies, nb_tau, tau,taumin, taumax, frequencies, &
@@ -182,9 +186,33 @@ subroutine read_param(var0,simu,imp,output,pml,flow3D, terrain2D)
     T0 = 20
     P0 = 1.01e5
 
+    filename = 'input.nml'
+    ! Count arguments and loop through them
+    num_args = command_argument_count()
+    
+    do i = 1, num_args
+        call get_command_argument(i, arg)
+        
+        ! Check for the -f flag
+        if (trim(arg) == '-f') then
+            if (i < num_args) then
+                call get_command_argument(i + 1, filename)
+            else
+                print *, "Error: -f flag provided without a filename."
+                stop
+            end if
+        end if
+    end do
+    
+    print *, "Using input file: ", trim(filename)
+    inquire(file=trim(filename), exist=file_exists)
+    if (.not. file_exists) then
+        print*, "File does not exists... stopping"
+        stop
+    endif
 
     ! read inout file
-    open(unit=1,file= 'input.nml')
+    open(unit=1,file=trim(filename))
     read(unit=1,nml=input)
     close(1)
 

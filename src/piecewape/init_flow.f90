@@ -84,7 +84,6 @@ contains
             ! if flow read is 1D
             if (flow3D%nx==1 .and. flow3D%ny==1) then
                 print*, "interpolating 1D profile"
-                print*, "not yet implemented"
                 call  interpolate_from_1D_to_2D(flow3D%u_projected(1,1,:),flow3D%z,u_temp, &
                     & flow2D%x,flow2D%z,tau_rad)
                 call  interpolate_from_1D_to_2D(flow3D%w(1,1,:),flow3D%z,w_temp, &
