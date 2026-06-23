@@ -9,7 +9,7 @@ X,Y = np.meshgrid(x,y, indexing='ij')
 
 hl = 100
 hpos = 200
-hh = hpos * np.tan(15*np.pi/180)
+hh = hpos * np.tan(10*np.pi/180)
 # mask = ((X>=(hpos-hl)) & (X<(hpos+hl)))
 # elevation = np.zeros_like(X)
 # elevation[mask] = hh * np.cos(np.pi * (X[mask]-hpos)/(2*hl))**2

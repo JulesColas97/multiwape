@@ -2,8 +2,6 @@
 import numpy as np 
 import h5py
 import matplotlib.pyplot as plt 
-from prepost import dark_markdown
-dark_markdown()
 
 # create 1d grid 
 y = np.array([0])

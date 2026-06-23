@@ -1,0 +1,63 @@
+$input
+! general parameters 
+!------------------------------------------------------------------------------
+case_name='wape'
+c0=343
+rho0=1.2
+gamma0=1.4
+
+! Frequencies 
+nb_frequencies=1
+frequencies(1)=100
+
+! Angles 
+nb_tau=1
+tau(1)=0
+
+! Domain definition 
+Lx1=500.0
+Lx2=500.0
+Ly1=1000.0
+Ly2=1000.0
+Lz=100
+source_height=10
+
+! type of PE model 
+! 0: wape, 1: wape_m, 2: wape_eff, 3: nape, 4: nape_eff
+! the definition of the model are given in Table 1 of 
+! Ostashev, V.E., Colas, J., Dragna, D., Wilson, D.K., 2024. 
+! Phase-preserving narrow- and wide-angle parabolic equations 
+! for sound propagation in moving media. 
+! The Journal of the Acoustical Society of America 155,
+! 1086–1102. https://doi.org/10.1121/10.0024460
+pe_model=0
+
+! Numerical parameters 
+!------------------------------------------------------------------------------
+cfl=0.1
+! PML
+pml_size=30
+pml_param=50000.0
+pml_n=2.5
+! impedance
+impedance_mode = 0
+impedance_sigmae=50000.0
+impedance_alphae=100.0
+
+! Set output paramaters 
+!------------------------------------------------------------------------------
+dout=1
+nb_receiver_heights=3
+receiver_heights(1)=2.0, 10, 100
+side=.true.
+
+! if continuation set to true resart from the last computed angles
+! not yet a continuation with respect to frequency 
+continuation=.false.
+
+! Set the plane in the complete domain where the solution must be recorded
+nb_xplane=1
+xplane(1)=1000
+nb_yplane=1
+yplane(1)=1000
+$end input

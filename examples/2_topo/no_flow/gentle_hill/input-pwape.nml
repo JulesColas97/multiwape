@@ -1,14 +1,14 @@
 $input
 ! general parameters 
 !------------------------------------------------------------------------------
-case_name='multiHill'
+case_name='pwape'
 c0=343
 rho0=1.2
 gamma0=1.4
 
 ! Frequencies 
 nb_frequencies=1
-frequencies(1)=50
+frequencies(1)=500
 
 ! Angles 
 nb_tau=1
@@ -20,7 +20,7 @@ Lx2=500.0
 Ly1=1000.0
 Ly2=1000.0
 Lz=150
-source_height=10
+source_height=50
 
 
 ! type of PE model 
@@ -31,7 +31,7 @@ source_height=10
 ! for sound propagation in moving media. 
 ! The Journal of the Acoustical Society of America 155,
 ! 1086–1102. https://doi.org/10.1121/10.0024460
-pe_model=0
+pe_model=2
 multi_domain=.true. 
 domain_step=5
 
@@ -45,7 +45,6 @@ pml_n=2.5
 ! impedance
 impedance_sigmae=50000.0
 impedance_alphae=100.0
-impedance_rigid=.false.
 
 ! External Flow 
 !------------------------------------------------------------------------------
@@ -75,7 +74,7 @@ Xs_terrain=0
 Ys_terrain=500
 
 ! if .true. log profile with z0=0.002
-gaussian_hill=.false.
+gaussian_hill=.true.
 hill_length = 200.0
 hill_pos = 300.0
 hill_height = 50.0

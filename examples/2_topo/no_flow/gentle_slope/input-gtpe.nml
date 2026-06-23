@@ -1,14 +1,14 @@
 $input
 ! general parameters 
 !------------------------------------------------------------------------------
-case_name='u12'
+case_name='gtpe'
 c0=343
 rho0=1.2
 gamma0=1.4
 
 ! Frequencies 
 nb_frequencies=1
-frequencies(1)=100
+frequencies(1)=50
 
 ! Angles 
 nb_tau=1
@@ -19,22 +19,23 @@ Lx1=500.0
 Lx2=500.0
 Ly1=1000.0
 Ly2=1000.0
-Lz=100
-source_height=10
+Lz=150
+source_height=50
+
 
 ! type of PE model 
-! 0: wape, 1: wape_m, 2: wape_eff, 3: nape, 4: nape_eff
+! 0: wape, 1: wape_m, 2: wape_eff, 3: nape, 4: nape_eff, 5: GT-PE
 ! the definition of the model are given in Table 1 of 
 ! Ostashev, V.E., Colas, J., Dragna, D., Wilson, D.K., 2024. 
 ! Phase-preserving narrow- and wide-angle parabolic equations 
 ! for sound propagation in moving media. 
 ! The Journal of the Acoustical Society of America 155,
 ! 1086–1102. https://doi.org/10.1121/10.0024460
-pe_model=0
+pe_model=5
 
 ! Numerical parameters 
 !------------------------------------------------------------------------------
-cfl=0.1
+cfl=0.125
 ! PML
 pml_size=30
 pml_param=50000.0
@@ -42,13 +43,11 @@ pml_n=2.5
 ! impedance
 impedance_sigmae=50000.0
 impedance_alphae=100.0
-impedance_rigid=.false.
 
 ! External Flow 
 !------------------------------------------------------------------------------
 ! if .true. read from twente LES
-external_flow=.true.
-
+external_flow=.false.
 ! if .true. constant flow equal to u0
 uniform=.false.
 
@@ -57,15 +56,34 @@ logarithmic=.false.
 u0=11
 
 ! path to LES data
-fname_flow='./logProfile_12ms.h5'
+fname_flow='./simple_flow.h5'
 Xs_flow=0
 Ys_flow=0
+
+
+! External Topography
+!------------------------------------------------------------------------------
+! if .true. read from twente LES
+external_terrain=.true.
+
+! path to topo file 
+fname_terrain='./gentle_slope.h5'
+Xs_terrain=0
+Ys_terrain=500
+
+! if .true. log profile with z0=0.002
+gaussian_hill=.false.
+hill_length = 100
+hill_pos = 150
+hill_height = 30
+
+
 
 ! Set output paramaters 
 !------------------------------------------------------------------------------
 dout=1
 nb_receiver_heights=3
-receiver_heights(1)=2.0, 10, 100
+receiver_heights(1)=2.0, 10, 20
 side=.true.
 
 ! if continuation set to true resart from the last computed angles
@@ -73,9 +91,8 @@ side=.true.
 continuation=.false.
 
 ! Set the plane in the complete domain where the solution must be recorded
-nb_xplane=1
-xplane(1)=1000
-nb_yplane=1
-yplane(1)=1000
+nb_xplane=0
+xplane(1)=
+nb_yplane=0
+yplane(1)=
 $end input
-
