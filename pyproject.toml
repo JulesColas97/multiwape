@@ -1,6 +1,6 @@
 [build-system]
 requires = ["meson-python>=0.13.0", "meson", "ninja"]
-build-backend = "meson.python"
+build-backend = "mesonpy"
 
 [project]
 name = "multiwape"
@@ -26,5 +26,8 @@ dependencies = [
     "h5netcdf==1.7.3",
     "scipy==1.16.2",
     "typer==0.21.1",
-    "func_timeout==4.3.5"
-]
+    "func_timeout==4.3.5",
+    ]
+
+[project.scripts]
+wape = "prepost.cli:main"

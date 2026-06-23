@@ -6,5 +6,6 @@ from .mesh import Mesh
 from .deltaL_field import DeltaLField
 from .analytical_flow import calculate_delta_s_fft_2D
 from .read_ign_orography import get_altitudes, read_topography
+from .cli import main 
 import logging
 logging.basicConfig(level=logging.INFO)
