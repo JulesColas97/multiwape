@@ -3,22 +3,37 @@ import h5py
 import matplotlib.pyplot as plt 
 
 
-x = np.linspace(0,1000,200)
-y = np.linspace(0,1000,100)
+x = np.linspace(0,1000,500)
+y = np.linspace(0,300,50)
 
 X,Y = np.meshgrid(x,y, indexing='ij')
 
 
 hl = 100
-hh = 10
+hh = -50
 hpos = 150
 
 
-mask = ((X>=(hpos-hl)) & (X<(hpos+hl)))
-elevation = np.zeros_like(X)
-elevation[mask] = hh * np.cos(np.pi * (X[mask]-hpos)/(2*hl))**2
+mask = ((x>=(hpos-hl)) & (x<(hpos+hl)))
+elevation = np.zeros_like(x)
+elevation[mask] = hh * np.cos(np.pi * (x[mask]-hpos)/(2*hl))**2
 
-plt.plot(x, elevation[:,0])
+plt.plot(x, elevation[:])
+
+
+zmax = 300
+Z = Y * (zmax - elevation[:,np.newaxis])/zmax +elevation[:,None]
+print(Y.shape)
+print(Z.shape)
+
+
+for ii in range(50):
+    plt.plot(X[:,ii],Z[:,ii],"k", linewidth=0.2)
+
+for ii in range(20):
+    plt.plot(X[ii*10,:],Z[ii*10,:],"k", linewidth=0.2)
+plt.gca().set_aspect("equal")
+plt.show()
 
 
 # save flow 

@@ -4,8 +4,8 @@
 
 # default compilation with gfortran 
 # to compile with ifort run make intel
-# FC = gfortran
-FC = ifort
+FC = gfortran
+# FC = ifort
 
 # on MAC 
 # INC = /usr/local/include/
@@ -17,8 +17,9 @@ LIB = usr/lib/x86_64-linux-gnu/hdf5/serial
 
 # to compile on Orion uncomment these lines:
 # IFC = ifx
-INC = ${EBROOTHDF5}/include
-LIB = ${EBROOTHDF5}/lib
+# INC = ${EBROOTHDF5}/include
+# LIB = ${EBROOTHDF5}/lib
+
 
 
 # SHELL = /bin/bash
@@ -55,16 +56,16 @@ chemin_modules = './'
 #FCFLAGS += -fimplicit-none
 
 # Gfort Compiler Flage s
-#FCFLAGS += -fcheck=all -fbacktrace
-# FCFLAGS += -O3 -fdefault-real-8 #-finit-real=nan
+FCFLAGS += -fcheck=all -fbacktrace
+FCFLAGS += -O3 -fdefault-real-8 #-finit-real=nan
 
 
 # intel compiler Flags
 # FCFLAGS += -traceback -g -r8 -O3  -mcmodel=medium -shared-intel
 # FCFLAGS += -fpe0 -traceback -g -r8
-FCFLAGS += -traceback -g -r8 -O3 
+#FCFLAGS += -traceback -g -r8 -O3 
 # FCFLAGS += -O3
-FCFLAGS +=  -ipo
+# FCFLAGS +=  -ipo
 #
 #
 # Debug flag 
@@ -100,6 +101,7 @@ compil :
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/impedance_model.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/simple_wape.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/wape.f90
+	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/pwape.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/gtpe.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(SRC)
 

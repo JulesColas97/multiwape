@@ -1,56 +1,62 @@
 $input
 ! general parameters 
 !------------------------------------------------------------------------------
-case_name='c0'
-var0%c=343
-var0%rho=1.2
-var0%gamma=1.4
+case_name="SMA01818"
+c0=333
+rho0=1.2
+gamma0=1.4
+T0=276.9
+P0=7.6458e4 
 
 ! Frequencies 
-nb_freq=4
-frequencies(1)=50,100,200,500
+nb_frequencies=1
+frequencies(1)=100
 
 ! Angles 
-nb_theta=1
-theta(1)=0
+nb_tau = 1
+taumin = 110
+taumax = 360
 
 ! Domain definition 
-Lx1=3500.0
-Lx2=500.0
+Lx1=1000.0
+Lx2=1000.0
 Ly1=1000.0
 Ly2=1000.0
-Lz=300
+Lz=100
+source_height=1.5
+
 
 ! type of PE model 
-! 0: wape, 1: wape_m, 2: wape_eff, 3: nape, 4: nape_eff
+! 0: wape, 1: wape_m, 2: wape_eff, 3: nape, 4: nape_eff, 5: GT-PE
 ! the definition of the model are given in Table 1 of 
 ! Ostashev, V.E., Colas, J., Dragna, D., Wilson, D.K., 2024. 
 ! Phase-preserving narrow- and wide-angle parabolic equations 
 ! for sound propagation in moving media. 
 ! The Journal of the Acoustical Society of America 155,
 ! 1086–1102. https://doi.org/10.1121/10.0024460
-pe_model = 0
+pe_model=0
+multi_domain=.true. 
+domain_step=10
 
 ! Numerical parameters 
 !------------------------------------------------------------------------------
-dx=0.5
 cfl=0.1
 ! PML
-size=30
-param=50000.0
-n=2.5
+pml_size=30
+pml_param=50000.0
+pml_n=2.5
 ! impedance
-imp%sigmae=50000.0
-imp%alphae=100.0
-imp%rigid=.false.
-
-! Source 
-src%pos_x=0.0
-src%pos_z=90
+impedance_mode=2
+impedance_Rs = 20e3
+impedance_Om = 0.6
+impedance_q2 = 1.66
+impedance_e = 0.15
+impedance_sigmae=50000.0
+impedance_alphae=100.0
 
 ! External Flow 
 !------------------------------------------------------------------------------
-! if .true. read from twente LES
+! if .true. read for h5 files
 external_flow=.false.
 ! if .true. constant flow equal to u0
 uniform=.false.
@@ -59,39 +65,41 @@ uniform=.false.
 logarithmic=.false.
 u0=11
 
-! Set the type of WAPE used
-! if .true. Ostashev WAPE, else classic WAPE
-arbitrary=.true.
+! path to LES data
+fname_flow='./../../ridge_flow.h5'
+Xs_flow=0
+Ys_flow=0
 
-! if true newa phase preserving WAPE
-arbitrary_new=.false.
 
-! (i am not sure this does somethind) 
-interpolation=.true.
+! External Topography
+!------------------------------------------------------------------------------
+! if .true. read from h5 files
+external_terrain=.true.
 
-! file for 3D flow data
-! position of the source inside the flow
-flow3D%fname='/store/lmfa-2/acoustique-nl/simu_jules/LES/2T/C1/blue/outputf/flow.h5'
-flow3D%Xs=500
-flow3D%Ys=1000
+! path to topo file 
+fname_terrain="./SMA01818.h5"
+Xs_terrain=0
+Ys_terrain=0
+
+! if .true. log profile with z0=0.002
+gaussian_hill=.false.
+hill_length = 100.0
+hill_pos = 300.0
+hill_height = 50.0
+
 
 ! Set output paramaters 
 !------------------------------------------------------------------------------
 dout=1
-nb_receiver=3
-heights(1)=2.0, 10, 100
+nb_receiver_heights=11
+receiver_heights(1)=10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20
 side=.true.
-
-! does not doe anything 
-top=.false.
 
 ! if continuation set to true resart from the last computed angles
 ! not yet a continuation with respect to frequency 
 continuation=.false.
 
 ! Set the plane in the complete domain where the solution must be recorded
-nb_xplane=1
-xplane(1)=1000
-nb_yplane=1
-yplane(1)=1000
+nb_xplane=0
+nb_yplane=0
 $end input

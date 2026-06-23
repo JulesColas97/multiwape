@@ -6,6 +6,8 @@ data/**
 venv/
 .env
 *.h5
+*.png
+
 
 
 *.mod
@@ -30,4 +32,4 @@ share/python-wheels/
 *.egg-info/
 .installed.cfg
 *.egg
-dev/read-snow-cover/results
+dev/read-snow-cover/snow_cache/
