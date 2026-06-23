@@ -66,6 +66,8 @@ class PeResults:
         for ii in range(len(frequencies)):
             sol = solutions.get(frequencies[ii])
             self.deltaL[:, :, ii] = np.transpose(np.array(sol["deltaL"]))
+        self.deltaL[self.deltaL>120]=np.nan
+        self.deltaL[self.deltaL<-120]=np.nan
         self.SIDE = True
 
     def read_receiver(self, fname: str):

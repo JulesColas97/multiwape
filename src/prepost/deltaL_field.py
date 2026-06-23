@@ -75,9 +75,11 @@ class DeltaLField:
             logging.info(f"initializing deltaL from '{self.nml_path}'")
             self.initialize_from_input_nml(self.nml_path) 
         else:
-            raise ValueError("cant initialize deltaL class no config or input.nml provide")
+            print("deltaL not initialized")
 
-    def initialize_from_config(self):
+    def initialize_from_config(self, yaml_fname):
+        self.yaml_fname = yaml_fname
+        self.read_yaml_fil(self.yaml_fname)
         # define polar geometry to concatenate all wape simu
         Lx1 = self.config.mesh.xmax-self.xS
         Lx2 = self.xS - self.config.mesh.xmin
@@ -117,6 +119,7 @@ class DeltaLField:
 
 
     def initialize_from_input_nml(self, nml_path):
+        self.nml_path = nml_path
         inputs = read_wape_inputs(nml_path) 
 
         self.dirname, _ = os.path.split(nml_path)
