@@ -4,6 +4,7 @@
 simu/**
 data/**
 venv/
+venv2/
 .env
 *.h5
 *.png

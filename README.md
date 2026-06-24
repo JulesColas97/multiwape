@@ -1,4 +1,3 @@
-
 ---
 
 # multiwape
@@ -15,10 +14,8 @@ Before installing `multiwape`, your system must have Python 3.11 and the require
 | --- | --- | --- |
 | **Python 3.11** | Managed via `pyenv` for version control | [pyenv Installation Guide](https://www.google.com/search?q=https://github.com/pyenv/pyenv%23installation) |
 | **GFortran** | GNU Fortran compiler (`gcc`) | [GFortran Binaries & Setup](https://gcc.gnu.org/wiki/GFortranBinaries) <br>
-
 <br> *Ubuntu:* `sudo apt install gfortran` |
 | **HDF5 Libraries** | Core data storage dependency | [HDF5 Official Downloads](https://www.hdfgroup.org/downloads/hdf5/) <br>
-
 <br> *Ubuntu:* `sudo apt install libhdf5-dev` |
 | **pip** | Python Package Installer | [pip Installation Docs](https://pip.pypa.io/en/stable/installation/) |
 
