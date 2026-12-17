@@ -37,7 +37,7 @@ def calculate_most_profiles(z_array, u_star, z0=0.01, L=1000, theta_star=0.0, th
 
     u = (u_star / kappa) * (np.log((z_array+z0) / z0)- psi_m_z)
     theta = theta_ref + (theta_star / kappa) * (np.log((z_array+z0) / z0) - psi_h_z)
-    alpha0 = 0.01 #K.m-1 dry adiabatic laps rate
+    alpha0 = -0.01 #K.m-1 dry adiabatic laps rate
     T = theta_ref + (theta_star / kappa) * (np.log((z_array+z0) / z0) - psi_h_z) + alpha0 * z_array
     return u, T
 
@@ -54,6 +54,7 @@ def calculate_delta_s_fft_2D(x, y, z, h, uref=15, zref=90, alpha=0.2, u_star=Non
                              L=None, z0=0.01,theta_star=0.0, theta_ref=273,wind_dir_deg=90):
     """
     Computes 3D fractional speed-up Delta S using the spectral BZ/JH method.
+    Belecher Jackson hunt model
     
     x, y        : 1D arrays of coordinates (m)
     z_height    : Scalar height above ground to evaluate (m)

@@ -1,6 +1,3 @@
-# make : compilatioi
-# make omp : compilation avec -fopenmp
-# possibilite de decommenter lignes pour ajouter d'autres options de compilation a FCFLAGS
 
 # default compilation with gfortran 
 # to compile with ifort run make intel
@@ -57,17 +54,13 @@ chemin_modules = './'
 
 # Gfort Compiler Flage s
 FCFLAGS += -fcheck=all -fbacktrace
-FCFLAGS += -O3 -fdefault-real-8 #-finit-real=nan
+FCFLAGS += -O3 -fdefault-real-8 
 
 
 # intel compiler Flags
-# FCFLAGS += -traceback -g -r8 -O3  -mcmodel=medium -shared-intel
-# FCFLAGS += -fpe0 -traceback -g -r8
-#FCFLAGS += -traceback -g -r8 -O3 
-# FCFLAGS += -O3
-# FCFLAGS +=  -ipo
-#
-#
+# # uncomment this line with ifc
+# FCFLAGS += -fpe0 -traceback -g -r8 -O3 -ipo
+
 # Debug flag 
 #FCFLAGS = -O0 -g -check all -fpe0 -init=snan,arrays -fp-model strict
 #FCFLAGS += -check uninit
@@ -75,10 +68,6 @@ FCFLAGS += -O3 -fdefault-real-8 #-finit-real=nan
 EXE = 2D_WAPE
 SRC = main.f90
 OUT_DIR = out
-#all: compil simu
-
-#omp : FCFLAGS += -fopenmp
-omp : compil
 
 compil :
 	#Compilation des modules, l'ordre est important
@@ -104,28 +93,7 @@ compil :
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/pwape.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(chemin_modules)/gtpe.f90
 	$(FC) -c $(FCFLAGS) -I$(INC) $(SRC)
-
-	#Compilation du programme
-	# -I donne un repertoire ou chercher les .mod
-#	$(FC) $(SRC)  -I$(chemin_dossier_src_comp) $(chemin_dossier_src_comp)/*.o -o  $(EXE) $(FCFLAGS)
 	$(FC) $(FCFLAGS) -L/$(LIB) ./*.o -o $(EXE) -lhdf5 -lhdf5_fortran
-
-intel :
-
-	$(IFC) -c $(IFCFLAGS) $(chemin_modules)/types.f90
-	$(IFC) -c $(IFCFLAGS) $(chemin_modules)/bspline_kinds_module.f90
-	$(IFC) -c $(IFCFLAGS) $(chemin_modules)/bspline_sub_module.f90
-	$(IFC) -c $(IFCFLAGS) $(chemin_modules)/interpo.f90
-	$(IFC)  -c $(IFCFLAGS) -I$(INCN) $(chemin_modules)/lapack.f90
-	$(IFC)  -c $(IFCFLAGS) -I$(INCN) $(chemin_modules)/utils.f90
-	$(IFC)  -c $(IFCFLAGS) -I$(INCN) $(chemin_modules)/types_splines.f90
-	$(IFC)  -c $(IFCFLAGS) -I$(INCN) $(chemin_modules)/splines.f90
-	$(IFC)  -c $(IFCFLAGS) -I$(INCN) $(chemin_modules)/read_write.f90
-	$(IFC)  -c $(IFCFLAGS) -I$(INCN) $(chemin_modules)/init.f90
-	$(IFC)  -c $(IFCFLAGS) -I$(INCN) $(chemin_modules)/wape.f90
-	$(IFC)  -c $(IFCFLAGS) -I$(INCN) $(chemin_modules)/gtpe.f90
-	$(IFC)  -c $(IFCFLAGS) -I$(INCN) $(SRC)
-	$(IFC) $(IFCFLAGS) -L$(LIB) ./*.o -o $(EXE) -lhdf5 -lhdf5_fortran
 
 clean :
 
